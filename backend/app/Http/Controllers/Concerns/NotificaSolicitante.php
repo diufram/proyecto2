@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers\Concerns;
+
+use App\Mail\NotificacionTicket;
+use App\Models\Notificacion;
+use App\Models\Ticket;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+trait NotificaSolicitante
+{
+    protected function notificarSolicitante(
+        Ticket $ticket,
+        string $evento,
+        ?string $detalle = null,
+    ): void {
+        $solicitante = $ticket->solicitante;
+
+        if (! $solicitante || ! $solicitante->activo
+            || ! filter_var($solicitante->correo, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $eventos = [
+            'creado' => 'Ticket recibido',
+            'asignado' => 'Ticket asignado',
+            'respuesta' => 'Nueva respuesta del soporte',
+            'resuelto' => 'Ticket resuelto',
+        ];
+
+        $nombreEvento = $eventos[$evento] ?? $evento;
+        $asunto = "[Ticket #{$ticket->id}] {$nombreEvento}";
+        $enlace = rtrim((string) config('app.frontend_url'), '/')
+            ."/tickets/{$ticket->id}";
+
+        $notificacion = Notificacion::create([
+            'ticket_id' => $ticket->id,
+            'asunto' => $asunto,
+            'cuerpo' => $this->cuerpoNotificacion(
+                $ticket,
+                $detalle,
+                $enlace
+            ),
+        ]);
+
+        try {
+            Mail::to($solicitante->correo)
+                ->send(new NotificacionTicket($notificacion, $enlace));
+        } catch (Throwable $error) {
+            Log::error('No se pudo enviar la notificación del ticket.', [
+                'ticket_id' => $ticket->id,
+                'notificacion_id' => $notificacion->id,
+                'error' => $error->getMessage(),
+            ]);
+        }
+    }
+
+    private function cuerpoNotificacion(
+        Ticket $ticket,
+        ?string $detalle,
+        string $enlace,
+    ): string {
+        $lineas = [
+            $detalle ?? "Tu ticket fue actualizado: {$ticket->estado}.",
+            '',
+            "Ticket: #{$ticket->id}",
+            "Asunto: {$ticket->asunto}",
+            "Estado: {$ticket->estado}",
+            "Panel: {$enlace}",
+            '',
+            'Correo informativo, no responder.',
+        ];
+
+        return implode("\n", $lineas);
+    }
+}
