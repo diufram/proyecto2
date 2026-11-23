@@ -17,10 +17,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={modo === 'oscuro' ? 'dark' : 'light'}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
+        success: <CircleCheckIcon className="size-4 text-primary" />,
+        info: <InfoIcon className="size-4 text-primary" />,
+        warning: <TriangleAlertIcon className="size-4 text-amber-500" />,
+        error: <OctagonXIcon className="size-4 text-destructive" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={
@@ -31,6 +31,18 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--border-radius': 'var(--radius)',
         } as CSSProperties
       }
+      toastOptions={{
+        duration: 4000,
+        classNames: {
+          toast:
+            'toast-tema rounded-xl border border-border bg-popover text-popover-foreground shadow-lg shadow-black/5',
+          title: 'text-sm font-semibold',
+          description: 'text-xs text-muted-foreground',
+          icon: 'toast-tema-icon',
+          actionButton: 'bg-primary text-primary-foreground',
+          cancelButton: 'bg-muted text-muted-foreground',
+        },
+      }}
       {...props}
     />
   )
