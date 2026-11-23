@@ -18,7 +18,7 @@ class TicketSeeder extends Seeder
         $faq = DB::table('faq')->orderBy('faq_id')->first();
 
         $conversaciones = [];
-        for ($i = 20; $i <= 25; $i++) {
+        for ($i = 20; $i <= 27; $i++) {
             $conversaciones[$i] = [
                 'conversacion_id' => $i,
                 'token_hash' => hash('sha256', "demo-{$i}"),
@@ -37,7 +37,7 @@ class TicketSeeder extends Seeder
             [
                 'ticket_id' => 1,
                 'conversacion_id' => 20,
-                'solicitante' => 'estudiante@tecnoweb.org.bo',
+                'solicitante' => 'diufram007@gmail.com',
                 'tecnico' => null,
                 'categoria' => 'Acceso y contraseñas',
                 'titulo' => 'No puedo entrar a Moodle',
@@ -61,7 +61,7 @@ class TicketSeeder extends Seeder
             [
                 'ticket_id' => 3,
                 'conversacion_id' => 22,
-                'solicitante' => 'estudiante@tecnoweb.org.bo',
+                'solicitante' => 'diufram007@gmail.com',
                 'tecnico' => 'tecnico@tecnoweb.org.bo',
                 'categoria' => 'Correo institucional',
                 'titulo' => 'Correo sin espacio disponible',
@@ -85,7 +85,7 @@ class TicketSeeder extends Seeder
             [
                 'ticket_id' => 5,
                 'conversacion_id' => 24,
-                'solicitante' => 'estudiante@tecnoweb.org.bo',
+                'solicitante' => 'diufram007@gmail.com',
                 'tecnico' => 'tecnico@tecnoweb.org.bo',
                 'categoria' => 'Equipos y software',
                 'titulo' => 'Solicitud de instalación de software',
@@ -105,6 +105,30 @@ class TicketSeeder extends Seeder
                 'estado' => 'cerrado',
                 'creado' => 18,
                 'resuelto' => 17,
+            ],
+            [
+                'ticket_id' => 7,
+                'conversacion_id' => 26,
+                'solicitante' => 'diufram007@gmail.com',
+                'tecnico' => null,
+                'categoria' => 'Moodle',
+                'titulo' => 'No puedo ver mis calificaciones',
+                'descripcion' => 'Al entrar al curso no aparece la sección de calificaciones.',
+                'estado' => 'nuevo',
+                'creado' => 2,
+                'resuelto' => null,
+            ],
+            [
+                'ticket_id' => 8,
+                'conversacion_id' => 27,
+                'solicitante' => 'evansbalcazar@uagrm.edu.bo',
+                'tecnico' => 'tecnico2@tecnoweb.org.bo',
+                'categoria' => 'Correo institucional',
+                'titulo' => 'No recibo correos de Moodle',
+                'descripcion' => 'Las notificaciones de Moodle no llegan a mi correo institucional.',
+                'estado' => 'en_proceso',
+                'creado' => 6,
+                'resuelto' => null,
             ],
         ];
 
@@ -168,6 +192,15 @@ class TicketSeeder extends Seeder
                 ['bot', 'Indica nombre completo y correo institucional del auxiliar.', 18],
                 ['tecnico', 'La cuenta fue creada y comunicada por correo.', 17],
             ],
+            26 => [
+                ['visitante', 'No puedo ver mis calificaciones en Moodle.', 2],
+                ['bot', 'Revisa el menú del curso y la sección Calificaciones. Si no aparece, abre un ticket.', 2],
+            ],
+            27 => [
+                ['visitante', 'No recibo los correos de Moodle.', 6],
+                ['bot', 'Verifica la carpeta de spam y tu correo institucional.', 6],
+                ['tecnico', 'Estamos revisando la configuración de envío de Moodle.', 3],
+            ],
         ];
 
         foreach ($mensajes as $conversacionId => $lista) {
@@ -197,6 +230,8 @@ class TicketSeeder extends Seeder
             [4, 'Ticket asignado', 'Tu ticket fue asignado a un técnico de soporte.', 6],
             [5, 'Ticket resuelto', 'Tu ticket fue marcado como resuelto.', 11],
             [6, 'Ticket cerrado', 'Tu ticket fue cerrado.', 16],
+            [7, 'Ticket recibido', 'Tu ticket fue registrado con el número 7.', 2],
+            [8, 'Ticket recibido', 'Tu ticket fue registrado con el número 8.', 6],
         ];
 
         foreach ($notificaciones as [$ticketId, $titulo, $contenido, $dias]) {

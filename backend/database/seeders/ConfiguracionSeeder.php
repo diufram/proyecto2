@@ -19,8 +19,8 @@ class ConfiguracionSeeder extends Seeder
             'tecnico@tecnoweb.org.bo' => ['adultos', 'claro', 'normal', 110],
             'tecnico2@tecnoweb.org.bo' => ['adultos', 'oscuro', 'alto', 120],
             'docente@tecnoweb.org.bo' => ['ninos', 'claro', 'normal', 110],
-            'estudiante@tecnoweb.org.bo' => ['jovenes', 'oscuro', 'normal', 100],
             'evansbalcazar@uagrm.edu.bo' => ['adultos', 'claro', 'normal', 100],
+            'diufram007@gmail.com' => ['jovenes', 'claro', 'normal', 100],
         ];
 
         $usuarios = DB::table('usuario')->get(['ci', 'correo']);

@@ -38,11 +38,7 @@ trait NotificaSolicitante
         $notificacion = Notificacion::create([
             'ticket_id' => $ticket->getKey(),
             'titulo' => $titulo,
-            'contenido' => $this->cuerpoNotificacion(
-                $ticket,
-                $detalle,
-                $enlace
-            ),
+            'contenido' => $this->cuerpoNotificacion($ticket, $detalle),
         ]);
 
         try {
@@ -60,17 +56,12 @@ trait NotificaSolicitante
     private function cuerpoNotificacion(
         Ticket $ticket,
         ?string $detalle,
-        string $enlace,
     ): string {
         $lineas = [
             $detalle ?? "Tu ticket fue actualizado: {$ticket->estado}.",
             '',
-            "Ticket: #{$ticket->getKey()}",
-            "Título: {$ticket->titulo}",
+            "Ticket: #{$ticket->getKey()} · {$ticket->titulo}",
             "Estado: {$ticket->estado}",
-            "Panel: {$enlace}",
-            '',
-            'Correo informativo, no responder.',
         ];
 
         return implode("\n", $lineas);
