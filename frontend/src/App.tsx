@@ -9,6 +9,12 @@ import {
 } from 'react-router-dom'
 import { ThemeApplier } from '@/components/shared/ThemeApplier'
 import { SincronizarConfiguracion } from '@/components/shared/SincronizarConfiguracion'
+import { RutaPorRol } from '@/components/shared/RutaPorRol'
+import {
+  ROLES_SOLICITANTES,
+  ROLES_TODOS,
+  inicioPara,
+} from '@/config/navigation'
 import { Toaster } from '@/components/ui/sonner'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
@@ -68,7 +74,11 @@ function App() {
         <Routes>
           <Route
             element={
-              usuario ? <Navigate to="/" replace /> : <AuthLayout />
+              usuario ? (
+                <Navigate to={inicioPara(usuario.rol.nombre)} replace />
+              ) : (
+                <AuthLayout />
+              )
             }
           >
             <Route path="/login" element={<LoginPage />} />
@@ -76,40 +86,59 @@ function App() {
           </Route>
 
           <Route element={<RutaPrivada usuario={usuario} />}>
-            <Route index element={<DashboardPage />} />
-            <Route
-              path="/usuarios"
-              element={<Navigate to="/usuarios/solicitantes" replace />}
-            />
-            <Route
-              path="/usuarios/solicitantes"
-              element={<SolicitantesPage />}
-            />
-            <Route path="/usuarios/tecnicos" element={<TecnicosPage />} />
-            <Route path="/tickets" element={<TicketsPage />} />
-            <Route path="/tickets/nuevo" element={<NuevoTicketPage />} />
-            <Route path="/tickets/:ticket_id" element={<TicketDetalleRoute />} />
-            <Route path="/conversaciones" element={<ConversacionesPage />} />
-            <Route
-              path="/conversaciones/:conversacion_id"
-              element={<ConversacionDetallePage />}
-            />
-            <Route path="/faq" element={<FaqPage />} />
-            <Route path="/categorias" element={<CategoriasPage />} />
-            <Route
-              path="/notificaciones"
-              element={<NotificacionesPage />}
-            />
-            <Route path="/bitacora" element={<BitacoraPage />} />
-            <Route path="/buscar" element={<BuscarPage />} />
-            <Route path="/indicadores" element={<IndicadoresPage />} />
-            <Route path="/reportes" element={<ReportesPage />} />
-            <Route path="/configuracion" element={<SettingsPage />} />
+            <Route element={<RutaPorRol roles={['Director']} />}>
+              <Route index element={<DashboardPage />} />
+              <Route
+                path="/usuarios"
+                element={<Navigate to="/usuarios/solicitantes" replace />}
+              />
+              <Route
+                path="/usuarios/solicitantes"
+                element={<SolicitantesPage />}
+              />
+              <Route path="/usuarios/tecnicos" element={<TecnicosPage />} />
+              <Route path="/faq" element={<FaqPage />} />
+              <Route path="/categorias" element={<CategoriasPage />} />
+              <Route
+                path="/notificaciones"
+                element={<NotificacionesPage />}
+              />
+              <Route path="/bitacora" element={<BitacoraPage />} />
+              <Route path="/indicadores" element={<IndicadoresPage />} />
+              <Route path="/reportes" element={<ReportesPage />} />
+            </Route>
+
+            <Route element={<RutaPorRol roles={ROLES_SOLICITANTES} />}>
+              <Route path="/tickets/nuevo" element={<NuevoTicketPage />} />
+            </Route>
+
+            <Route element={<RutaPorRol roles={ROLES_TODOS} />}>
+              <Route path="/tickets" element={<TicketsPage />} />
+              <Route
+                path="/tickets/:ticket_id"
+                element={<TicketDetalleRoute />}
+              />
+              <Route path="/buscar" element={<BuscarPage />} />
+              <Route path="/configuracion" element={<SettingsPage />} />
+            </Route>
+
+            <Route element={<RutaPorRol roles={['Director', 'Técnico']} />}>
+              <Route path="/conversaciones" element={<ConversacionesPage />} />
+              <Route
+                path="/conversaciones/:conversacion_id"
+                element={<ConversacionDetallePage />}
+              />
+            </Route>
           </Route>
 
           <Route
             path="*"
-            element={<Navigate to={usuario ? '/' : '/login'} replace />}
+            element={
+              <Navigate
+                to={usuario ? inicioPara(usuario.rol.nombre) : '/login'}
+                replace
+              />
+            }
           />
         </Routes>
       </BrowserRouter>

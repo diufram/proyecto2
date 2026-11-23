@@ -221,8 +221,8 @@ class Cu05NotificacionesTest extends TestCase
             "[Ticket #{$ticket->getKey()}] Ticket resuelto",
             $notificacion->titulo
         );
-        $this->assertStringContainsString(
-            'Estado: resuelto',
+        $this->assertSame(
+            'Tu ticket fue marcado como resuelto.',
             $notificacion->contenido
         );
 
@@ -279,13 +279,24 @@ class Cu05NotificacionesTest extends TestCase
             'contenido' => "Tu ticket fue recibido.\n\nTicket: #{$ticket->getKey()}\n\nCorreo informativo, no responder.",
         ]);
 
-        $html = (new NotificacionTicket(
+        $correo = new NotificacionTicket(
             $notificacion,
             "http://127.0.0.1:5173/tickets/{$ticket->getKey()}"
-        ))->render();
+        );
 
-        $this->assertStringContainsString($notificacion->titulo, $html);
+        $html = $correo->render();
+
+        $this->assertSame(
+            "Mesa de Ayuda · Ticket #{$ticket->getKey()}: Ticket recibido",
+            $correo->envelope()->subject
+        );
+        $this->assertStringContainsString('Ticket recibido', $html);
         $this->assertStringContainsString('Tu ticket fue recibido.', $html);
+        $this->assertStringContainsString(
+            "Ticket #{$ticket->getKey()}",
+            $html
+        );
+        $this->assertStringContainsString($ticket->titulo, $html);
         $this->assertStringContainsString(
             "http://127.0.0.1:5173/tickets/{$ticket->getKey()}",
             $html

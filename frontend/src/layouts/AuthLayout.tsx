@@ -1,6 +1,5 @@
 import { Outlet } from 'react-router-dom'
 import { LifeBuoy } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 
 export function AuthLayout() {
   return (
@@ -11,7 +10,6 @@ export function AuthLayout() {
           <span className="text-lg font-semibold">Mesa de ayuda</span>
         </div>
         <div className="space-y-4">
-          <Badge variant="secondary">Tecnoweb</Badge>
           <h1 className="text-3xl font-semibold tracking-tight">
             Soporte académico en un solo lugar
           </h1>
@@ -21,7 +19,7 @@ export function AuthLayout() {
           </p>
         </div>
         <p className="text-xs text-primary-foreground/60">
-          © 2026 Tecnoweb · Sistema de soporte
+          © 2026 Mesa de Ayuda · Sistema de soporte
         </p>
       </div>
 

@@ -4,6 +4,14 @@ import type { MensajeTicket } from '@/types/ticket'
 import { cn } from '@/lib/utils'
 import { formatearFechaHora } from '@/utils/fechas'
 import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 
 interface MensajeBurbujaProps {
   mensaje: MensajeTicket
@@ -43,18 +51,50 @@ export function MensajeBurbuja({
         <p className="mt-1 text-sm whitespace-pre-line">
           {mensaje.contenido}
         </p>
+
         {mensaje.adjunto && (
-          <a
-            href={mensaje.adjunto.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex"
-          >
-            <Badge variant="outline" className="gap-1 hover:bg-muted">
-              <Paperclip className="size-3" />
-              {mensaje.adjunto.nombre}
-            </Badge>
-          </a>
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="mt-2 inline-flex rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                aria-label={`Ver imagen ${mensaje.adjunto.nombre}`}
+              >
+                <Badge
+                  variant="outline"
+                  className="cursor-pointer gap-1 hover:bg-muted"
+                >
+                  <Paperclip className="size-3" />
+                  {mensaje.adjunto.nombre}
+                </Badge>
+              </button>
+            </DialogTrigger>
+            <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-4xl">
+              <DialogHeader className="flex-row items-center gap-3 border-b px-4 py-3 pr-12">
+                <DialogTitle className="min-w-0 truncate text-sm font-medium">
+                  {mensaje.adjunto.nombre}
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  Vista previa de la imagen adjunta.
+                </DialogDescription>
+                <a
+                  href={mensaje.adjunto.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-auto shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                >
+                  Abrir original
+                </a>
+              </DialogHeader>
+              <div className="flex max-h-[75vh] items-center justify-center bg-muted/30 p-2">
+                <img
+                  src={mensaje.adjunto.url}
+                  alt={mensaje.adjunto.nombre}
+                  className="max-h-[70vh] w-auto max-w-full rounded-md object-contain"
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
     </div>

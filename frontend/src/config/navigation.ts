@@ -98,6 +98,19 @@ export const CONFIG_ITEM: NavItem = {
   roles: ['Director', 'Técnico', 'Docente', 'Estudiante'],
 }
 
+export const ROLES_TODOS: NombreRol[] = [
+  'Director',
+  'Técnico',
+  'Docente',
+  'Estudiante',
+]
+
+export const ROLES_SOLICITANTES: NombreRol[] = ['Docente', 'Estudiante']
+
 export function navItemsFor(rol: NombreRol): NavItem[] {
   return NAV_ITEMS.filter((item) => item.roles.includes(rol))
+}
+
+export function inicioPara(rol: NombreRol): string {
+  return rol === 'Director' ? '/' : '/tickets'
 }

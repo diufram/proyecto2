@@ -57,13 +57,7 @@ trait NotificaSolicitante
         Ticket $ticket,
         ?string $detalle,
     ): string {
-        $lineas = [
-            $detalle ?? "Tu ticket fue actualizado: {$ticket->estado}.",
-            '',
-            "Ticket: #{$ticket->getKey()} · {$ticket->titulo}",
-            "Estado: {$ticket->estado}",
-        ];
-
-        return implode("\n", $lineas);
+        return $detalle
+            ?? "Tu ticket fue actualizado. Estado actual: {$ticket->estado}.";
     }
 }

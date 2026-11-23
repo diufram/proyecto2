@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowUpRight,
   CheckCircle2,
-  CircleAlert,
   Clock,
   MessageSquare,
   MoreHorizontal,
@@ -12,7 +11,6 @@ import {
 } from 'lucide-react'
 import { obtenerDashboard } from '@/api/dashboard'
 import type { ResumenDashboard } from '@/api/dashboard'
-import { getHealth } from '@/api/system'
 import { formatearFecha, formatearFechaHora } from '@/utils/fechas'
 import { mensajeDeError } from '@/utils/errores'
 import type { AppOutletContext } from '@/layouts/AppLayout'
@@ -21,7 +19,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { IconoRecurso } from '@/components/shared/IconoRecurso'
 import { StatCard } from '@/components/shared/StatCard'
 import { TablaCard } from '@/components/shared/TablaCard'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -55,22 +53,15 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 
-type EstadoApi = 'loading' | 'online' | 'offline'
-
 export function DashboardPage() {
   const { usuario } = useOutletContext<AppOutletContext>()
   const navigate = useNavigate()
-  const [estadoApi, setEstadoApi] = useState<EstadoApi>('loading')
   const [resumen, setResumen] = useState<ResumenDashboard | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let activo = true
-
-    getHealth()
-      .then(() => activo && setEstadoApi('online'))
-      .catch(() => activo && setEstadoApi('offline'))
 
     obtenerDashboard()
       .then((datos) => {
@@ -134,26 +125,6 @@ export function DashboardPage() {
           </h1>
         </div>
       </div>
-
-      {estadoApi === 'loading' ? (
-        <Skeleton className="h-16 w-full" />
-      ) : (
-        <Alert variant={estadoApi === 'offline' ? 'destructive' : 'default'}>
-          {estadoApi === 'online' ? (
-            <CheckCircle2 className="size-4" />
-          ) : (
-            <CircleAlert className="size-4" />
-          )}
-          <AlertTitle>
-            {estadoApi === 'online' ? 'API conectada' : 'API sin conexión'}
-          </AlertTitle>
-          <AlertDescription>
-            {estadoApi === 'online'
-              ? 'El frontend se comunica con el backend en 127.0.0.1:8000.'
-              : 'No se pudo contactar al backend. Revisa que esté en ejecución.'}
-          </AlertDescription>
-        </Alert>
-      )}
 
       {error && (
         <Alert variant="destructive">

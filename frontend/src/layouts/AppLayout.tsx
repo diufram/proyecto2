@@ -1,10 +1,10 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   ChevronDown,
   LifeBuoy,
   LogOut,
   Menu,
-  User,
   UserRound,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -17,14 +17,6 @@ import { RolBadge } from '@/components/shared/RolBadge'
 import { ContadorVistas } from '@/components/shared/ContadorVistas'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,6 +39,7 @@ interface AppLayoutProps {
 export function AppLayout({ usuario }: AppLayoutProps) {
   const navigate = useNavigate()
   const cerrarSesion = useSesionStore((state) => state.cerrarSesion)
+  const [menuAbierto, setMenuAbierto] = useState(true)
   const items = navItemsFor(usuario.rol.nombre)
 
   const salir = async () => {
@@ -86,13 +79,15 @@ export function AppLayout({ usuario }: AppLayoutProps) {
   return (
     <TooltipProvider>
       <div className="flex h-svh overflow-hidden bg-muted/40">
-        <aside className="hidden h-full w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground lg:flex">
+        <aside
+          className={cn(
+            'h-full w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground',
+            menuAbierto ? 'flex' : 'hidden',
+          )}
+        >
           <div className="flex h-16 items-center gap-2 border-b px-6">
             <LifeBuoy className="size-5" />
-            <div className="leading-tight">
-              <p className="text-sm font-semibold">Mesa de ayuda</p>
-              <p className="text-xs text-muted-foreground">Tecnoweb</p>
-            </div>
+            <p className="text-sm font-semibold">Mesa de ayuda</p>
           </div>
           <div className="flex-1 overflow-y-auto p-3">{navegacion}</div>
           <div className="border-t p-3">
@@ -105,27 +100,15 @@ export function AppLayout({ usuario }: AppLayoutProps) {
 
         <div className="flex h-full min-w-0 flex-1 flex-col">
           <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-background px-4 lg:px-6">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="lg:hidden"
-                  aria-label="Abrir menú"
-                >
-                  <Menu className="size-5" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Mesa de ayuda</DialogTitle>
-                  <DialogDescription>Navegación principal</DialogDescription>
-                </DialogHeader>
-                {navegacion}
-                <Separator className="my-2" />
-                {renderNavLink(CONFIG_ITEM)}
-              </DialogContent>
-            </Dialog>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={menuAbierto}
+              onClick={() => setMenuAbierto((abierto) => !abierto)}
+            >
+              <Menu className="size-5" />
+            </Button>
 
             <BuscadorGlobal />
 
@@ -151,16 +134,16 @@ export function AppLayout({ usuario }: AppLayoutProps) {
                     <ChevronDown className="size-4 text-muted-foreground" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="flex items-center justify-between gap-2">
-                    <span>{usuario.correo}</span>
-                    <RolBadge rol={usuario.rol.nombre} />
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuLabel className="flex flex-col items-start gap-1 py-2">
+                    <span className="w-full truncate text-sm font-medium text-foreground">
+                      {usuario.nombre} {usuario.apellido}
+                    </span>
+                    <span className="w-full truncate text-xs font-normal text-muted-foreground">
+                      {usuario.correo}
+                    </span>
+                    <RolBadge rol={usuario.rol.nombre} className="mt-0.5" />
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <User className="size-4" />
-                    Mi perfil
-                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => void salir()}>
                     <LogOut className="size-4" />
@@ -176,7 +159,7 @@ export function AppLayout({ usuario }: AppLayoutProps) {
           </main>
 
           <footer className="flex shrink-0 flex-col gap-1 border-t bg-background px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-6">
-            <span>© 2026 Tecnoweb · Mesa de ayuda</span>
+            <span>© 2026 Mesa de Ayuda</span>
             <ContadorVistas />
           </footer>
         </div>

@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSesionStore } from '@/stores/sesionStore'
 import { esquemaRegistro, type FormularioRegistro } from '@/lib/esquemas'
 import { aplicarErroresDeCampo } from '@/lib/erroresFormulario'
 import { mensajeDeError } from '@/utils/errores'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CardContent, CardFooter } from '@/components/ui/card'
 import {
@@ -87,13 +85,6 @@ export function RegistroForm({ onExito, pie }: Props) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(enviar)} noValidate>
         <CardContent className="space-y-4">
-          <Alert>
-            <Info className="size-4" />
-            <AlertDescription>
-              El rol Docente o Estudiante se elige al registrarse.
-            </AlertDescription>
-          </Alert>
-
           <FormField
             control={form.control}
             name="ci"
@@ -151,7 +142,7 @@ export function RegistroForm({ onExito, pie }: Props) {
                 <FormControl>
                   <Input
                     type="email"
-                    placeholder="nombre@tecnoweb.org.bo"
+                    placeholder="nombre@correo.com"
                     {...field}
                   />
                 </FormControl>

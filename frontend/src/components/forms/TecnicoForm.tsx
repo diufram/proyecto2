@@ -129,7 +129,7 @@ export function TecnicoForm({ onGuardado, onCancelar }: Props) {
               <FormControl>
                 <Input
                   type="email"
-                  placeholder="usuario@tecnoweb.org.bo"
+                  placeholder="usuario@correo.com"
                   {...field}
                 />
               </FormControl>

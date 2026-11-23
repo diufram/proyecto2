@@ -67,7 +67,7 @@ export function LoginForm({ onExito, pie }: Props) {
                   <Input
                     type="email"
                     autoComplete="email"
-                    placeholder="director@tecnoweb.org.bo"
+                    placeholder="director@correo.com"
                     {...field}
                   />
                 </FormControl>
