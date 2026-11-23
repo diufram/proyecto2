@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('adjunto', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('mensaje_id')->constrained('mensaje')->cascadeOnDelete();
+            $table->id('adjunto_id');
+            $table->foreignId('mensaje_id')->unique()->constrained('mensaje', 'mensaje_id')->cascadeOnDelete();
             $table->string('nombre_original');
             $table->string('ruta');
             $table->timestamp('fecha_creacion')->nullable();

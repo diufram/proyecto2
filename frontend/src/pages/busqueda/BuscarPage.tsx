@@ -1,18 +1,22 @@
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  AlertCircle,
   CircleHelp,
   Eye,
   Search,
   Ticket as TicketIcon,
 } from 'lucide-react'
-import { buscarGlobal } from '@/utils/busqueda'
-import { useUsuarioActual } from '@/stores/authStore'
+import { buscarGlobal } from '@/api/busqueda'
+import type { ResultadosBusqueda } from '@/api/busqueda'
+import { mensajeDeError } from '@/utils/errores'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EstadoTicketBadge } from '@/components/shared/EstadoTicketBadge'
 import { IconoRecurso } from '@/components/shared/IconoRecurso'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { TablaCard } from '@/components/shared/TablaCard'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -31,12 +35,50 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
+const VACIO: ResultadosBusqueda = { tickets: [], faqs: [] }
+
 export function BuscarPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const usuario = useUsuarioActual()
   const consulta = params.get('q')?.trim() ?? ''
-  const resultados = buscarGlobal(consulta, usuario)
+  const [resultados, setResultados] = useState<ResultadosBusqueda>(VACIO)
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (consulta.length < 3) {
+      setResultados(VACIO)
+      setError('')
+      return
+    }
+
+    let activo = true
+    setCargando(true)
+    setError('')
+
+    buscarGlobal(consulta)
+      .then((datos) => {
+        if (activo) {
+          setResultados(datos)
+        }
+      })
+      .catch((fallo) => {
+        if (activo) {
+          setError(mensajeDeError(fallo, 'No se pudo realizar la búsqueda.'))
+          setResultados(VACIO)
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargando(false)
+        }
+      })
+
+    return () => {
+      activo = false
+    }
+  }, [consulta])
+
   const total = resultados.tickets.length + resultados.faqs.length
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
@@ -79,6 +121,15 @@ export function BuscarPage() {
           titulo="Escribe tu búsqueda"
           descripcion="Ingresa al menos 3 caracteres para buscar en tickets y FAQ."
         />
+      ) : cargando ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          Buscando resultados…
+        </p>
+      ) : error ? (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : total === 0 ? (
         <EmptyState
           titulo="Sin resultados"
@@ -102,13 +153,13 @@ export function BuscarPage() {
                 </TableHeader>
                 <TableBody>
                   {resultados.tickets.map((ticket) => (
-                    <TableRow key={ticket.id}>
+                    <TableRow key={ticket.ticket_id}>
                       <TableCell className="max-w-md">
                         <div className="flex items-center gap-3">
                           <IconoRecurso icono={TicketIcon} />
                           <div className="flex min-w-0 flex-col">
                             <span className="font-medium">
-                              {ticket.asunto}
+                              {ticket.titulo}
                             </span>
                             <span className="line-clamp-1 text-xs text-muted-foreground">
                               {ticket.descripcion}
@@ -124,8 +175,10 @@ export function BuscarPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Ver ticket ${ticket.id}`}
-                          onClick={() => navigate(`/tickets/${ticket.id}`)}
+                          aria-label={`Ver ticket ${ticket.ticket_id}`}
+                          onClick={() =>
+                            navigate(`/tickets/${ticket.ticket_id}`)
+                          }
                         >
                           <Eye className="size-4" />
                         </Button>
@@ -148,7 +201,7 @@ export function BuscarPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {resultados.faqs.map((faq) => (
-                  <div key={faq.id} className="flex gap-3">
+                  <div key={faq.faq_id} className="flex gap-3">
                     <IconoRecurso icono={CircleHelp} />
                     <div>
                       <p className="font-medium">{faq.pregunta}</p>

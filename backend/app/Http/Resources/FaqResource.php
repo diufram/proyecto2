@@ -10,7 +10,7 @@ class FaqResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'faq_id' => $this->getKey(),
             'pregunta' => $this->pregunta,
             'respuesta' => $this->respuesta,
             'activo' => $this->activo,

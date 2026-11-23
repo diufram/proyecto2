@@ -5,7 +5,7 @@ import { listarTickets } from '@/api/tickets'
 import type { Ticket } from '@/types/ticket'
 import { mensajeDeError } from '@/utils/errores'
 import { formatearFecha } from '@/utils/fechas'
-import { useUsuarioActual } from '@/stores/authStore'
+import { useUsuarioActual } from '@/stores/sesionStore'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EstadoTicketBadge } from '@/components/shared/EstadoTicketBadge'
@@ -59,9 +59,9 @@ export function TicketsPage() {
       <PageHeader
         titulo="Tickets"
         descripcion={
-          usuario.rol === 'Director'
+          usuario.rol.nombre === 'Director'
             ? 'Todos los tickets del sistema.'
-            : usuario.rol === 'Técnico'
+            : usuario.rol.nombre === 'Técnico'
               ? 'Tickets asignados a ti.'
               : 'Tus tickets de soporte.'
         }
@@ -101,12 +101,12 @@ export function TicketsPage() {
             </TableHeader>
             <TableBody>
               {tickets.map((ticket) => (
-                <TableRow key={ticket.id}>
+                <TableRow key={ticket.ticket_id}>
                   <TableCell className="max-w-sm">
                     <div className="flex items-center gap-3">
                       <IconoRecurso icono={TicketIcon} />
                       <div className="flex flex-col">
-                        <span className="font-medium">{ticket.asunto}</span>
+                        <span className="font-medium">{ticket.titulo}</span>
                         <span className="line-clamp-1 text-xs text-muted-foreground">
                           {ticket.descripcion}
                         </span>
@@ -129,8 +129,8 @@ export function TicketsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Ver ticket ${ticket.id}`}
-                      onClick={() => navigate(`/tickets/${ticket.id}`)}
+                      aria-label={`Ver ticket ${ticket.ticket_id}`}
+                      onClick={() => navigate(`/tickets/${ticket.ticket_id}`)}
                     >
                       <Eye className="size-4" />
                     </Button>

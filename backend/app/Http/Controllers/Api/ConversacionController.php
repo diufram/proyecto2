@@ -4,42 +4,40 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversacionResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Conversacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ConversacionController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function listar(Request $request): JsonResponse
     {
         $usuario = $request->user();
         $consulta = Conversacion::with(['faq', 'ticket', 'primerMensaje']);
 
         if ($usuario->rol?->nombre === 'Técnico') {
             $consulta->whereHas(
-                'ticket.asignacionActiva',
-                fn ($relacion) => $relacion->where('usuario_id', $usuario->id)
+                'ticket',
+                fn ($relacion) => $relacion->where('tecnico_ci', $usuario->getKey())
             );
         }
 
-        return ConversacionResource::collection(
+        return Respuesta::exito(ConversacionResource::collection(
             $consulta->orderByDesc('fecha_creacion')
-                ->orderByDesc('id')
+                ->orderByDesc('conversacion_id')
                 ->get()
-        );
+        ));
     }
 
-    public function show(
+    public function ver(
         Request $request,
         int $conversacion
-    ): ConversacionResource|JsonResponse {
+    ): JsonResponse {
         $registro = Conversacion::find($conversacion);
 
         if (! $registro) {
-            return response()->json([
-                'message' => 'Conversación no encontrada.',
-            ], 404);
+            return Respuesta::fallo('Conversación no encontrada.', 404);
         }
 
         $usuario = $request->user();
@@ -48,18 +46,14 @@ class ConversacionController extends Controller
         $esDirector = $usuario->rol?->nombre === 'Director';
         $esTecnicoAsignado = $usuario->rol?->nombre === 'Técnico'
             && $ticket !== null
-            && $ticket->asignacionActiva()
-                ->where('usuario_id', $usuario->id)
-                ->exists();
+            && $ticket->tecnico_ci === $usuario->getKey();
 
         if (! $esDirector && ! $esTecnicoAsignado) {
-            return response()->json([
-                'message' => 'No tienes permiso sobre esta conversación.',
-            ], 403);
+            return Respuesta::fallo('No tienes permiso sobre esta conversación.', 403);
         }
 
-        return new ConversacionResource(
+        return Respuesta::exito(new ConversacionResource(
             $registro->load(['faq', 'ticket', 'mensajes.adjunto'])
-        );
+        ));
     }
 }

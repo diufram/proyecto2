@@ -1,1 +1,7 @@
 docs
+# Documentos de trabajo
+*.docx
+*.pdf
+~$*.docx
+*.eapx
+*.ldb

@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('mensaje', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('conversacion_id')->constrained('conversacion')->restrictOnDelete();
+            $table->id('mensaje_id');
+            $table->foreignId('conversacion_id')->constrained('conversacion', 'conversacion_id')->restrictOnDelete();
             $table->string('emisor', 20);
             $table->text('contenido');
             $table->timestamp('fecha_creacion')->nullable();

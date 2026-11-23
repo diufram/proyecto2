@@ -1,8 +1,8 @@
-import type { Rol } from '@/types/usuario'
+import type { NombreRol } from '@/types/usuario'
 import { Chip } from '@/components/shared/Chip'
 import type { ChipColor } from '@/components/shared/Chip'
 
-const COLOR: Record<Rol, ChipColor> = {
+const COLOR: Record<NombreRol, ChipColor> = {
   Director: 'violet',
   Técnico: 'sky',
   Docente: 'emerald',
@@ -10,7 +10,7 @@ const COLOR: Record<Rol, ChipColor> = {
 }
 
 interface RolBadgeProps {
-  rol: Rol
+  rol: NombreRol
   className?: string
 }
 

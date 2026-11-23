@@ -16,13 +16,15 @@ class Mensaje extends Model
 
     protected $table = 'mensaje';
 
+    protected $primaryKey = 'mensaje_id';
+
     public function conversacion(): BelongsTo
     {
-        return $this->belongsTo(Conversacion::class);
+        return $this->belongsTo(Conversacion::class, 'conversacion_id');
     }
 
     public function adjunto(): HasOne
     {
-        return $this->hasOne(Adjunto::class);
+        return $this->hasOne(Adjunto::class, 'mensaje_id');
     }
 }

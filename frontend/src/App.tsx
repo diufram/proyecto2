@@ -7,8 +7,9 @@ import {
   useLocation,
   useParams,
 } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
 import { ThemeApplier } from '@/components/shared/ThemeApplier'
+import { SincronizarConfiguracion } from '@/components/shared/SincronizarConfiguracion'
+import { Toaster } from '@/components/ui/sonner'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -26,14 +27,15 @@ import { ReportesPage } from '@/pages/reportes/ReportesPage'
 import { NuevoTicketPage } from '@/pages/tickets/NuevoTicketPage'
 import { TicketDetallePage } from '@/pages/tickets/TicketDetallePage'
 import { TicketsPage } from '@/pages/tickets/TicketsPage'
-import { UsuariosPage } from '@/pages/usuarios/UsuariosPage'
+import { SolicitantesPage } from '@/pages/usuarios/SolicitantesPage'
+import { TecnicosPage } from '@/pages/usuarios/TecnicosPage'
 import { SettingsPage } from '@/pages/SettingsPage'
-import { useAuthStore } from '@/stores/authStore'
+import { useSesionStore } from '@/stores/sesionStore'
 import type { Usuario } from '@/types/usuario'
 
 function TicketDetalleRoute() {
-  const { id } = useParams()
-  return <TicketDetallePage key={id} />
+  const { ticket_id } = useParams()
+  return <TicketDetallePage key={ticket_id} />
 }
 
 function RutaPrivada({ usuario }: { usuario: Usuario | null }) {
@@ -46,35 +48,22 @@ function RutaPrivada({ usuario }: { usuario: Usuario | null }) {
   return <AppLayout usuario={usuario} />
 }
 
-function PantallaCarga() {
-  return (
-    <div className="flex h-svh items-center justify-center bg-muted/40">
-      <Loader2 className="size-6 animate-spin text-muted-foreground" />
-    </div>
-  )
-}
-
 function App() {
-  const usuario = useAuthStore((state) => state.usuario)
-  const cargando = useAuthStore((state) => state.cargando)
-  const cargarSesion = useAuthStore((state) => state.cargarSesion)
+  const usuario = useSesionStore((state) => state.usuario)
+  const descartarSesion = useSesionStore((state) => state.descartarSesion)
 
   useEffect(() => {
-    void cargarSesion()
-  }, [cargarSesion])
+    const alExpirar = () => descartarSesion()
+    window.addEventListener('sesion-expirada', alExpirar)
 
-  if (cargando) {
-    return (
-      <>
-        <ThemeApplier />
-        <PantallaCarga />
-      </>
-    )
-  }
+    return () => window.removeEventListener('sesion-expirada', alExpirar)
+  }, [descartarSesion])
 
   return (
     <>
       <ThemeApplier />
+      <SincronizarConfiguracion />
+      <Toaster position="top-right" richColors closeButton />
       <BrowserRouter>
         <Routes>
           <Route
@@ -94,18 +83,15 @@ function App() {
             />
             <Route
               path="/usuarios/solicitantes"
-              element={<UsuariosPage key="solicitantes" tipo="solicitantes" />}
+              element={<SolicitantesPage />}
             />
-            <Route
-              path="/usuarios/tecnicos"
-              element={<UsuariosPage key="tecnicos" tipo="tecnicos" />}
-            />
+            <Route path="/usuarios/tecnicos" element={<TecnicosPage />} />
             <Route path="/tickets" element={<TicketsPage />} />
             <Route path="/tickets/nuevo" element={<NuevoTicketPage />} />
-            <Route path="/tickets/:id" element={<TicketDetalleRoute />} />
+            <Route path="/tickets/:ticket_id" element={<TicketDetalleRoute />} />
             <Route path="/conversaciones" element={<ConversacionesPage />} />
             <Route
-              path="/conversaciones/:id"
+              path="/conversaciones/:conversacion_id"
               element={<ConversacionDetallePage />}
             />
             <Route path="/faq" element={<FaqPage />} />

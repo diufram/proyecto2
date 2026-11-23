@@ -11,6 +11,26 @@ const api = axios.create({
   timeout: 15000,
 })
 
+api.interceptors.response.use(
+  (respuesta) => {
+    if (respuesta.data?.status === 'success' && 'data' in respuesta.data) {
+      respuesta.data = respuesta.data.data
+    }
+
+    return respuesta
+  },
+  (error) => {
+    const url: string = error.config?.url ?? ''
+    const esLogin = url.includes('/login') || url.includes('/registro')
+
+    if (error.response?.status === 401 && !esLogin) {
+      window.dispatchEvent(new Event('sesion-expirada'))
+    }
+
+    return Promise.reject(error)
+  },
+)
+
 export const csrfCookie = () =>
   axios.get('/sanctum/csrf-cookie', { withCredentials: true })
 

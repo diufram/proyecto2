@@ -4,47 +4,48 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\RegistraBitacora;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreTecnicoRequest;
-use App\Http\Requests\UpdateUsuarioRequest;
-use App\Http\Resources\UsuarioAdminResource;
+use App\Http\Requests\ActualizarUsuarioRequest;
+use App\Http\Requests\CrearTecnicoRequest;
+use App\Http\Resources\UsuarioResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Rol;
-use App\Models\User;
+use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class UsuarioController extends Controller
 {
     use RegistraBitacora;
 
-    public function solicitantes(): AnonymousResourceCollection
+    public function solicitantes(): JsonResponse
     {
-        return UsuarioAdminResource::collection(
+        return Respuesta::exito(UsuarioResource::collection(
             $this->porRoles(['Docente', 'Estudiante'])
-        );
+        ));
     }
 
-    public function tecnicos(): AnonymousResourceCollection
+    public function tecnicos(): JsonResponse
     {
-        return UsuarioAdminResource::collection(
+        return Respuesta::exito(UsuarioResource::collection(
             $this->porRoles(['Técnico'])
-        );
+        ));
     }
 
-    public function show(User $usuario): UsuarioAdminResource
+    public function ver(Usuario $usuario): JsonResponse
     {
-        return new UsuarioAdminResource($usuario->loadMissing('rol'));
+        return Respuesta::exito(new UsuarioResource($usuario->loadMissing('rol')));
     }
 
-    public function storeTecnico(StoreTecnicoRequest $request): JsonResponse
+    public function crearTecnico(CrearTecnicoRequest $request): JsonResponse
     {
         $datos = $request->validated();
         $rol = Rol::where('nombre', 'Técnico')->firstOrFail();
 
-        $usuario = User::create([
-            'rol_id' => $rol->id,
+        $usuario = Usuario::create([
+            'ci' => $datos['ci'],
+            'rol_id' => $rol->getKey(),
             'nombre' => $datos['nombre'],
             'apellido' => $datos['apellido'],
             'correo' => $datos['correo'],
@@ -60,21 +61,24 @@ class UsuarioController extends Controller
             "Técnico registrado: {$usuario->correo}."
         );
 
-        return (new UsuarioAdminResource($usuario))->response()->setStatusCode(201);
+        return Respuesta::exito(new UsuarioResource($usuario), 201);
     }
 
-    public function update(UpdateUsuarioRequest $request, User $usuario): JsonResponse
+    public function actualizar(ActualizarUsuarioRequest $request, Usuario $usuario): JsonResponse
     {
         $datos = $request->validated();
-        $esPropioUsuario = $usuario->id === $request->user()->id;
+        $esPropioUsuario = $usuario->getKey() === $request->user()->getKey();
 
         if ($esPropioUsuario && (int) $datos['rol_id'] !== $usuario->rol_id) {
-            return response()->json([
-                'message' => 'No puedes cambiar tu propio rol.',
-            ], 422);
+            return Respuesta::fallo('No puedes cambiar tu propio rol.', 422);
         }
 
-        $usuario->update($datos);
+        $usuario->update([
+            'nombre' => $datos['nombre'],
+            'apellido' => $datos['apellido'],
+            'correo' => $datos['correo'],
+            'rol_id' => $datos['rol_id'],
+        ]);
 
         $this->registrarBitacora(
             $request,
@@ -84,19 +88,17 @@ class UsuarioController extends Controller
             "Usuario actualizado: {$usuario->correo}."
         );
 
-        return (new UsuarioAdminResource($usuario->load('rol')))->response();
+        return Respuesta::exito(new UsuarioResource($usuario->load('rol')));
     }
 
-    public function desactivar(Request $request, User $usuario): JsonResponse
+    public function desactivar(Request $request, Usuario $usuario): JsonResponse
     {
-        if ($usuario->id === $request->user()->id) {
-            return response()->json([
-                'message' => 'No puedes desactivar tu propia cuenta.',
-            ], 422);
+        if ($usuario->getKey() === $request->user()->getKey()) {
+            return Respuesta::fallo('No puedes desactivar tu propia cuenta.', 422);
         }
 
         $usuario->update(['activo' => false]);
-        DB::table('sesion')->where('usuario_id', $usuario->id)->delete();
+        DB::table('sesion')->where('usuario_ci', $usuario->getKey())->delete();
 
         $this->registrarBitacora(
             $request,
@@ -106,10 +108,10 @@ class UsuarioController extends Controller
             "Usuario desactivado: {$usuario->correo}."
         );
 
-        return (new UsuarioAdminResource($usuario->load('rol')))->response();
+        return Respuesta::exito(new UsuarioResource($usuario->load('rol')));
     }
 
-    public function reactivar(Request $request, User $usuario): JsonResponse
+    public function reactivar(Request $request, Usuario $usuario): JsonResponse
     {
         $usuario->update(['activo' => true]);
 
@@ -121,12 +123,12 @@ class UsuarioController extends Controller
             "Usuario reactivado: {$usuario->correo}."
         );
 
-        return (new UsuarioAdminResource($usuario->load('rol')))->response();
+        return Respuesta::exito(new UsuarioResource($usuario->load('rol')));
     }
 
     private function porRoles(array $roles): Collection
     {
-        return User::with('rol')
+        return Usuario::with('rol')
             ->whereHas('rol', fn ($consulta) => $consulta->whereIn('nombre', $roles))
             ->orderBy('nombre')
             ->orderBy('apellido')

@@ -10,10 +10,10 @@ class NotificacionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'notificacion_id' => $this->getKey(),
             'ticket_id' => $this->ticket_id,
-            'asunto' => $this->asunto,
-            'cuerpo' => $this->cuerpo,
+            'titulo' => $this->titulo,
+            'contenido' => $this->contenido,
             'fecha_creacion' => $this->fecha_creacion?->toIso8601String(),
         ];
     }

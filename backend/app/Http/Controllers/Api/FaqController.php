@@ -4,24 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\RegistraBitacora;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreFaqRequest;
-use App\Http\Requests\UpdateFaqRequest;
+use App\Http\Requests\ActualizarFaqRequest;
+use App\Http\Requests\CrearFaqRequest;
 use App\Http\Resources\FaqResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Faq;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class FaqController extends Controller
 {
     use RegistraBitacora;
 
-    public function index(): AnonymousResourceCollection
+    public function listar(): JsonResponse
     {
-        return FaqResource::collection(Faq::orderBy('id')->get());
+        return Respuesta::exito(FaqResource::collection(Faq::orderBy('faq_id')->get()));
     }
 
-    public function store(StoreFaqRequest $request): JsonResponse
+    public function crear(CrearFaqRequest $request): JsonResponse
     {
         $faq = Faq::create([
             ...$request->validated(),
@@ -36,10 +36,10 @@ class FaqController extends Controller
             "FAQ registrada: {$faq->pregunta}."
         );
 
-        return (new FaqResource($faq))->response()->setStatusCode(201);
+        return Respuesta::exito(new FaqResource($faq), 201);
     }
 
-    public function update(UpdateFaqRequest $request, Faq $faq): JsonResponse
+    public function actualizar(ActualizarFaqRequest $request, Faq $faq): JsonResponse
     {
         $faq->update($request->validated());
 
@@ -51,7 +51,7 @@ class FaqController extends Controller
             "FAQ actualizada: {$faq->pregunta}."
         );
 
-        return (new FaqResource($faq))->response();
+        return Respuesta::exito(new FaqResource($faq));
     }
 
     public function desactivar(Request $request, Faq $faq): JsonResponse
@@ -66,7 +66,7 @@ class FaqController extends Controller
             "FAQ desactivada: {$faq->pregunta}."
         );
 
-        return (new FaqResource($faq))->response();
+        return Respuesta::exito(new FaqResource($faq));
     }
 
     public function reactivar(Request $request, Faq $faq): JsonResponse
@@ -81,6 +81,6 @@ class FaqController extends Controller
             "FAQ reactivada: {$faq->pregunta}."
         );
 
-        return (new FaqResource($faq))->response();
+        return Respuesta::exito(new FaqResource($faq));
     }
 }

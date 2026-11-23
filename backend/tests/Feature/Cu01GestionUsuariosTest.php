@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Rol;
-use App\Models\User;
+use App\Models\Usuario;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,10 +20,11 @@ class Cu01GestionUsuariosTest extends TestCase
         $this->withHeader('Origin', 'http://127.0.0.1:5173');
     }
 
-    private function crearUsuario(string $rol, array $datos = []): User
+    private function crearUsuario(string $rol, array $datos = []): Usuario
     {
-        return User::create([
-            'rol_id' => Rol::where('nombre', $rol)->value('id'),
+        return Usuario::create([
+            'ci' => fake()->unique()->numberBetween(100000000, 999999999),
+            'rol_id' => Rol::where('nombre', $rol)->value('rol_id'),
             'nombre' => $datos['nombre'] ?? 'Nombre',
             'apellido' => $datos['apellido'] ?? 'Apellido',
             'correo' => $datos['correo'] ?? mb_strtolower($rol).'@tecnoweb.org.bo',
@@ -42,8 +43,8 @@ class Cu01GestionUsuariosTest extends TestCase
         ]);
 
         $respuesta->assertOk()
-            ->assertJsonPath('correo', 'director@tecnoweb.org.bo')
-            ->assertJsonPath('rol', 'Director');
+            ->assertJsonPath('data.correo', 'director@tecnoweb.org.bo')
+            ->assertJsonPath('data.rol.nombre', 'Director');
 
         $this->assertAuthenticated();
     }
@@ -75,6 +76,7 @@ class Cu01GestionUsuariosTest extends TestCase
     public function test_registro_de_solicitante_inicia_sesion(): void
     {
         $respuesta = $this->postJson('/api/registro-solicitante', [
+            'ci' => 300000001,
             'nombre' => 'Ana',
             'apellido' => 'Pérez',
             'correo' => 'ANA.PEREZ@tecnoweb.org.bo',
@@ -84,8 +86,8 @@ class Cu01GestionUsuariosTest extends TestCase
         ]);
 
         $respuesta->assertCreated()
-            ->assertJsonPath('correo', 'ana.perez@tecnoweb.org.bo')
-            ->assertJsonPath('rol', 'Estudiante');
+            ->assertJsonPath('data.correo', 'ana.perez@tecnoweb.org.bo')
+            ->assertJsonPath('data.rol.nombre', 'Estudiante');
 
         $this->assertAuthenticated();
         $this->assertDatabaseHas('usuario', [
@@ -97,6 +99,7 @@ class Cu01GestionUsuariosTest extends TestCase
     public function test_registro_publico_rechaza_rol_director(): void
     {
         $this->postJson('/api/registro-solicitante', [
+            'ci' => 300000002,
             'nombre' => 'Intruso',
             'apellido' => 'Prueba',
             'correo' => 'intruso@tecnoweb.org.bo',
@@ -121,7 +124,8 @@ class Cu01GestionUsuariosTest extends TestCase
 
         $this->assertAuthenticated('web');
 
-        $this->postJson('/api/logout')->assertNoContent();
+        $this->postJson('/api/logout')->assertOk()
+            ->assertJsonPath('status', 'success');
 
         $this->assertGuest('web');
     }
@@ -136,12 +140,12 @@ class Cu01GestionUsuariosTest extends TestCase
         $this->actingAs($director)
             ->getJson('/api/solicitantes')
             ->assertOk()
-            ->assertJsonCount(2);
+            ->assertJsonCount(2, 'data');
 
         $this->actingAs($director)
             ->getJson('/api/tecnicos')
             ->assertOk()
-            ->assertJsonCount(1);
+            ->assertJsonCount(1, 'data');
     }
 
     public function test_solicitante_no_puede_administrar_usuarios(): void
@@ -159,6 +163,7 @@ class Cu01GestionUsuariosTest extends TestCase
 
         $this->actingAs($director)
             ->postJson('/api/tecnicos', [
+                'ci' => 300000003,
                 'nombre' => 'Nuevo',
                 'apellido' => 'Técnico',
                 'correo' => 'nuevo.tecnico@tecnoweb.org.bo',
@@ -166,21 +171,22 @@ class Cu01GestionUsuariosTest extends TestCase
                 'contrasenia_confirmation' => 'password',
             ])
             ->assertCreated()
-            ->assertJsonPath('rol.nombre', 'Técnico')
-            ->assertJsonPath('activo', true);
+            ->assertJsonPath('data.rol.nombre', 'Técnico')
+            ->assertJsonPath('data.activo', true);
     }
 
     public function test_director_no_puede_desactivarse_ni_cambiar_su_rol(): void
     {
         $director = $this->crearUsuario('Director');
-        $tecnicoRol = Rol::where('nombre', 'Técnico')->value('id');
+        $tecnicoRol = Rol::where('nombre', 'Técnico')->value('rol_id');
 
         $this->actingAs($director)
-            ->patchJson("/api/usuarios/{$director->id}/desactivar")
+            ->patchJson("/api/usuarios/{$director->getKey()}/desactivar")
             ->assertUnprocessable();
 
         $this->actingAs($director)
-            ->patchJson("/api/usuarios/{$director->id}", [
+            ->patchJson("/api/usuarios/{$director->getKey()}", [
+                'ci' => $director->getKey(),
                 'nombre' => $director->nombre,
                 'apellido' => $director->apellido,
                 'correo' => $director->correo,
@@ -194,6 +200,7 @@ class Cu01GestionUsuariosTest extends TestCase
         $this->crearUsuario('Docente');
 
         $this->postJson('/api/registro-solicitante', [
+            'ci' => 300000004,
             'nombre' => 'Otro',
             'apellido' => 'Docente',
             'correo' => 'docente@tecnoweb.org.bo',

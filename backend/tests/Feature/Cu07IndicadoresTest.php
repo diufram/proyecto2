@@ -7,7 +7,7 @@ use App\Models\Conversacion;
 use App\Models\Mensaje;
 use App\Models\Rol;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Models\Usuario;
 use Carbon\Carbon;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,9 +18,9 @@ class Cu07IndicadoresTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $director;
+    private Usuario $director;
 
-    private User $docente;
+    private Usuario $docente;
 
     private Categoria $categoria;
 
@@ -41,10 +41,11 @@ class Cu07IndicadoresTest extends TestCase
         ]);
     }
 
-    private function crearUsuario(string $rol): User
+    private function crearUsuario(string $rol): Usuario
     {
-        return User::create([
-            'rol_id' => Rol::where('nombre', $rol)->value('id'),
+        return Usuario::create([
+            'ci' => fake()->unique()->numberBetween(100000000, 999999999),
+            'rol_id' => Rol::where('nombre', $rol)->value('rol_id'),
             'nombre' => $rol,
             'apellido' => 'Prueba',
             'correo' => mb_strtolower($rol).'@tecnoweb.org.bo',
@@ -61,15 +62,15 @@ class Cu07IndicadoresTest extends TestCase
         $numero++;
 
         $conversacion = Conversacion::create([
-            'token' => "token-{$numero}",
+            'token_hash' => hash('sha256', "token-{$numero}"),
             'estado' => 'abierta',
         ]);
 
         $ticket = Ticket::create([
-            'conversacion_id' => $conversacion->id,
-            'solicitante_id' => $this->docente->id,
-            'categoria_id' => $this->categoria->id,
-            'asunto' => 'No puedo entrar a Moodle',
+            'conversacion_id' => $conversacion->getKey(),
+            'solicitante_ci' => $this->docente->getKey(),
+            'categoria_id' => $this->categoria->getKey(),
+            'titulo' => 'No puedo entrar a Moodle',
             'descripcion' => 'Desde ayer el sistema me rechaza la contraseña.',
             'estado' => $resuelto ? 'resuelto' : 'nuevo',
         ]);
@@ -99,7 +100,7 @@ class Cu07IndicadoresTest extends TestCase
 
     private function promedio(TestResponse $respuesta, float $esperado): void
     {
-        $this->assertEquals($esperado, $respuesta->json('promedio_horas'));
+        $this->assertEquals($esperado, $respuesta->json('data.promedio_horas'));
     }
 
     public function test_frt_usa_la_primera_respuesta_del_tecnico(): void
@@ -112,9 +113,9 @@ class Cu07IndicadoresTest extends TestCase
         $respuesta = $this->actingAs($this->director)
             ->getJson('/api/indicadores/frt')
             ->assertOk()
-            ->assertJsonPath('tickets_medidos', 1)
-            ->assertJsonPath('tickets_sin_respuesta', 0)
-            ->assertJsonPath('tickets_total', 1);
+            ->assertJsonPath('data.tickets_medidos', 1)
+            ->assertJsonPath('data.tickets_sin_respuesta', 0)
+            ->assertJsonPath('data.tickets_total', 1);
 
         $this->promedio($respuesta, 2.0);
     }
@@ -134,9 +135,9 @@ class Cu07IndicadoresTest extends TestCase
         $respuesta = $this->actingAs($this->director)
             ->getJson('/api/indicadores/frt')
             ->assertOk()
-            ->assertJsonPath('tickets_medidos', 1)
-            ->assertJsonPath('tickets_sin_respuesta', 1)
-            ->assertJsonPath('tickets_total', 2);
+            ->assertJsonPath('data.tickets_medidos', 1)
+            ->assertJsonPath('data.tickets_sin_respuesta', 1)
+            ->assertJsonPath('data.tickets_total', 2);
 
         $this->promedio($respuesta, 3.0);
     }
@@ -152,7 +153,7 @@ class Cu07IndicadoresTest extends TestCase
         $respuesta = $this->actingAs($this->director)
             ->getJson('/api/indicadores/frt')
             ->assertOk()
-            ->assertJsonPath('tickets_medidos', 2);
+            ->assertJsonPath('data.tickets_medidos', 2);
 
         $this->promedio($respuesta, 3.0);
     }
@@ -188,9 +189,9 @@ class Cu07IndicadoresTest extends TestCase
         $respuesta = $this->actingAs($this->director)
             ->getJson('/api/indicadores/mttr')
             ->assertOk()
-            ->assertJsonPath('tickets_medidos', 2)
-            ->assertJsonPath('tickets_sin_resolver', 1)
-            ->assertJsonPath('tickets_total', 3);
+            ->assertJsonPath('data.tickets_medidos', 2)
+            ->assertJsonPath('data.tickets_sin_resolver', 1)
+            ->assertJsonPath('data.tickets_total', 3);
 
         $this->promedio($respuesta, 3.75);
     }
@@ -205,7 +206,7 @@ class Cu07IndicadoresTest extends TestCase
         $respuesta = $this->actingAs($this->director)
             ->getJson('/api/indicadores/mttr')
             ->assertOk()
-            ->assertJsonPath('tickets_medidos', 1);
+            ->assertJsonPath('data.tickets_medidos', 1);
 
         $this->promedio($respuesta, 24.0);
     }
@@ -215,20 +216,20 @@ class Cu07IndicadoresTest extends TestCase
         $frt = $this->actingAs($this->director)
             ->getJson('/api/indicadores/frt')
             ->assertOk()
-            ->assertJsonPath('promedio_horas', 0)
-            ->assertJsonPath('tickets_medidos', 0)
-            ->assertJsonPath('tickets_sin_respuesta', 0)
-            ->assertJsonPath('tickets_total', 0);
+            ->assertJsonPath('data.promedio_horas', 0)
+            ->assertJsonPath('data.tickets_medidos', 0)
+            ->assertJsonPath('data.tickets_sin_respuesta', 0)
+            ->assertJsonPath('data.tickets_total', 0);
 
         $this->promedio($frt, 0.0);
 
         $mttr = $this->actingAs($this->director)
             ->getJson('/api/indicadores/mttr')
             ->assertOk()
-            ->assertJsonPath('promedio_horas', 0)
-            ->assertJsonPath('tickets_medidos', 0)
-            ->assertJsonPath('tickets_sin_resolver', 0)
-            ->assertJsonPath('tickets_total', 0);
+            ->assertJsonPath('data.promedio_horas', 0)
+            ->assertJsonPath('data.tickets_medidos', 0)
+            ->assertJsonPath('data.tickets_sin_resolver', 0)
+            ->assertJsonPath('data.tickets_total', 0);
 
         $this->promedio($mttr, 0.0);
     }

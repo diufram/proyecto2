@@ -4,10 +4,10 @@ import type { MensajeApi } from './mensajes'
 import type { Conversacion, EstadoConversacion } from '@/types/conversacion'
 
 interface ConversacionApi {
-  id: number
+  conversacion_id: number
   estado: EstadoConversacion
   faq_id: number | null
-  faq?: { id: number; pregunta: string } | null
+  faq?: { faq_id: number; pregunta: string } | null
   ticket_id: number | null
   fecha_creacion: string
   primer_mensaje?: string | null
@@ -15,7 +15,7 @@ interface ConversacionApi {
 }
 
 const aConversacion = (conversacion: ConversacionApi): Conversacion => ({
-  id: conversacion.id,
+  conversacion_id: conversacion.conversacion_id,
   estado: conversacion.estado,
   faq: conversacion.faq ?? null,
   ticket_id: conversacion.ticket_id,
@@ -29,7 +29,7 @@ export async function listarConversaciones(): Promise<Conversacion[]> {
   return data.map(aConversacion)
 }
 
-export async function verConversacion(id: number): Promise<Conversacion> {
-  const { data } = await api.get<ConversacionApi>(`/conversaciones/${id}`)
+export async function verConversacion(conversacion_id: number): Promise<Conversacion> {
+  const { data } = await api.get<ConversacionApi>(`/conversaciones/${conversacion_id}`)
   return aConversacion(data)
 }

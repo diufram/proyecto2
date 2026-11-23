@@ -270,7 +270,7 @@ export function ThemeSettings() {
 
       <Button variant="outline" size="sm" onClick={reiniciar}>
         <RotateCcw className="size-4" />
-        Restablecer preferencias
+        Restablecer configuración
       </Button>
     </div>
   )

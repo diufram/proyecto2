@@ -44,10 +44,17 @@ export function MensajeBurbuja({
           {mensaje.contenido}
         </p>
         {mensaje.adjunto && (
-          <Badge variant="outline" className="mt-2 gap-1">
-            <Paperclip className="size-3" />
-            {mensaje.adjunto}
-          </Badge>
+          <a
+            href={mensaje.adjunto.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex"
+          >
+            <Badge variant="outline" className="gap-1 hover:bg-muted">
+              <Paperclip className="size-3" />
+              {mensaje.adjunto.nombre}
+            </Badge>
+          </a>
         )}
       </div>
     </div>

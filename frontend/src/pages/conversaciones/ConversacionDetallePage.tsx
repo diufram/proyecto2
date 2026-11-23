@@ -19,9 +19,9 @@ import {
 } from '@/components/ui/card'
 
 export function ConversacionDetallePage() {
-  const { id } = useParams()
+  const params = useParams()
   const navigate = useNavigate()
-  const conversacionId = Number(id)
+  const conversacion_id = Number(params.conversacion_id)
   const [conversacion, setConversacion] = useState<Conversacion | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -29,7 +29,7 @@ export function ConversacionDetallePage() {
   useEffect(() => {
     let activo = true
 
-    verConversacion(conversacionId)
+    verConversacion(conversacion_id)
       .then((datos) => {
         if (activo) {
           setConversacion(datos)
@@ -51,7 +51,7 @@ export function ConversacionDetallePage() {
     return () => {
       activo = false
     }
-  }, [conversacionId])
+  }, [conversacion_id])
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
@@ -79,7 +79,7 @@ export function ConversacionDetallePage() {
       ) : (
         <>
           <PageHeader
-            titulo={`Conversación #${conversacion.id}`}
+            titulo={`Conversación #${conversacion.conversacion_id}`}
             descripcion="Auditoría del historial con el bot."
           >
             <EstadoConversacionBadge estado={conversacion.estado} />
@@ -106,7 +106,7 @@ export function ConversacionDetallePage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {conversacion.mensajes.map((mensaje) => (
-                  <MensajeBurbuja key={mensaje.id} mensaje={mensaje} />
+                  <MensajeBurbuja key={mensaje.mensaje_id} mensaje={mensaje} />
                 ))}
               </CardContent>
             </Card>

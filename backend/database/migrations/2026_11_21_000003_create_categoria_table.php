@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('categoria', function (Blueprint $table) {
-            $table->id();
+            $table->id('categoria_id');
             $table->string('nombre', 60)->unique();
             $table->text('descripcion')->nullable();
             $table->boolean('activo')->default(true);

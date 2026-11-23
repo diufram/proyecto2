@@ -18,6 +18,7 @@ class RegistroSolicitanteRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'ci' => ['required', 'integer', 'digits_between:1,9', 'unique:usuario,ci'],
             'nombre' => ['required', 'string', 'min:2', 'max:50'],
             'apellido' => ['required', 'string', 'min:2', 'max:50'],
             'correo' => ['required', 'string', 'email', 'max:100', 'unique:usuario,correo'],

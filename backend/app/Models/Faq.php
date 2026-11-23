@@ -14,6 +14,8 @@ class Faq extends Model
 
     protected $table = 'faq';
 
+    protected $primaryKey = 'faq_id';
+
     protected function casts(): array
     {
         return [

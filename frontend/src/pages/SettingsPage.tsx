@@ -37,8 +37,8 @@ export function SettingsPage() {
             <CardContent className="flex gap-2 pt-6 text-xs text-muted-foreground">
               <Info className="size-4 shrink-0" />
               <p>
-                Las preferencias se guardan en este navegador. Al iniciar
-                sesión se podrán sincronizar con tu cuenta.
+                Tu configuración se guarda en tu cuenta. Si no iniciaste
+                sesión, quedan solo en este navegador.
               </p>
             </CardContent>
           </Card>

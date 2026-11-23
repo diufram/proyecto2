@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Categoria;
 use App\Models\Faq;
 use App\Models\Rol;
-use App\Models\User;
+use App\Models\Usuario;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,10 +22,11 @@ class Cu03BaseConocimientoTest extends TestCase
         $this->withHeader('Origin', 'http://127.0.0.1:5173');
     }
 
-    private function crearUsuario(string $rol): User
+    private function crearUsuario(string $rol): Usuario
     {
-        return User::create([
-            'rol_id' => Rol::where('nombre', $rol)->value('id'),
+        return Usuario::create([
+            'ci' => fake()->unique()->numberBetween(100000000, 999999999),
+            'rol_id' => Rol::where('nombre', $rol)->value('rol_id'),
             'nombre' => $rol,
             'apellido' => 'Prueba',
             'correo' => mb_strtolower($rol).'@tecnoweb.org.bo',
@@ -61,7 +62,7 @@ class Cu03BaseConocimientoTest extends TestCase
         $this->actingAs($director)
             ->getJson('/api/faqs')
             ->assertOk()
-            ->assertJsonCount(2);
+            ->assertJsonCount(2, 'data');
     }
 
     public function test_director_registra_faq_activa(): void
@@ -74,8 +75,8 @@ class Cu03BaseConocimientoTest extends TestCase
                 'respuesta' => 'Ingresa a tu perfil y selecciona Cambiar foto.',
             ])
             ->assertCreated()
-            ->assertJsonPath('activo', true)
-            ->assertJsonPath('pregunta', '¿Cómo cambio mi foto de perfil?');
+            ->assertJsonPath('data.activo', true)
+            ->assertJsonPath('data.pregunta', '¿Cómo cambio mi foto de perfil?');
 
         $this->assertDatabaseHas('faq', [
             'pregunta' => '¿Cómo cambio mi foto de perfil?',
@@ -93,7 +94,7 @@ class Cu03BaseConocimientoTest extends TestCase
                 'respuesta' => 'corta',
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['pregunta', 'respuesta']);
+            ->assertJsonStructure(['status', 'data' => ['pregunta', 'respuesta']]);
     }
 
     public function test_director_edita_solo_los_campos_enviados(): void
@@ -102,15 +103,15 @@ class Cu03BaseConocimientoTest extends TestCase
         $faq = $this->crearFaq();
 
         $this->actingAs($director)
-            ->patchJson("/api/faqs/{$faq->id}", [
+            ->patchJson("/api/faqs/{$faq->getKey()}", [
                 'pregunta' => '¿Cómo recupero mi contraseña?',
             ])
             ->assertOk()
-            ->assertJsonPath('pregunta', '¿Cómo recupero mi contraseña?')
-            ->assertJsonPath('respuesta', $faq->respuesta);
+            ->assertJsonPath('data.pregunta', '¿Cómo recupero mi contraseña?')
+            ->assertJsonPath('data.respuesta', $faq->respuesta);
 
         $this->assertDatabaseHas('faq', [
-            'id' => $faq->id,
+            'faq_id' => $faq->getKey(),
             'pregunta' => '¿Cómo recupero mi contraseña?',
         ]);
     }
@@ -130,24 +131,24 @@ class Cu03BaseConocimientoTest extends TestCase
         $faq = $this->crearFaq();
 
         $this->actingAs($director)
-            ->patchJson("/api/faqs/{$faq->id}/desactivar")
+            ->patchJson("/api/faqs/{$faq->getKey()}/desactivar")
             ->assertOk()
-            ->assertJsonPath('activo', false);
+            ->assertJsonPath('data.activo', false);
 
         $this->actingAs($director)
-            ->patchJson("/api/faqs/{$faq->id}/desactivar")
+            ->patchJson("/api/faqs/{$faq->getKey()}/desactivar")
             ->assertOk()
-            ->assertJsonPath('activo', false);
+            ->assertJsonPath('data.activo', false);
 
         $this->actingAs($director)
-            ->patchJson("/api/faqs/{$faq->id}/reactivar")
+            ->patchJson("/api/faqs/{$faq->getKey()}/reactivar")
             ->assertOk()
-            ->assertJsonPath('activo', true);
+            ->assertJsonPath('data.activo', true);
 
         $this->actingAs($director)
-            ->patchJson("/api/faqs/{$faq->id}/reactivar")
+            ->patchJson("/api/faqs/{$faq->getKey()}/reactivar")
             ->assertOk()
-            ->assertJsonPath('activo', true);
+            ->assertJsonPath('data.activo', true);
     }
 
     public function test_solicitante_no_puede_administrar_faq(): void
@@ -176,7 +177,7 @@ class Cu03BaseConocimientoTest extends TestCase
         $this->actingAs($director)
             ->getJson('/api/categorias')
             ->assertOk()
-            ->assertJsonCount(2);
+            ->assertJsonCount(2, 'data');
     }
 
     public function test_solicitante_solo_ve_categorias_activas(): void
@@ -188,8 +189,8 @@ class Cu03BaseConocimientoTest extends TestCase
         $this->actingAs($docente)
             ->getJson('/api/categorias')
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.nombre', 'Moodle');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nombre', 'Moodle');
     }
 
     public function test_director_registra_categoria_activa(): void
@@ -202,7 +203,7 @@ class Cu03BaseConocimientoTest extends TestCase
                 'descripcion' => 'Problemas de impresión y escaneo.',
             ])
             ->assertCreated()
-            ->assertJsonPath('activo', true);
+            ->assertJsonPath('data.activo', true);
     }
 
     public function test_nombre_de_categoria_duplicado_devuelve_422(): void
@@ -216,7 +217,7 @@ class Cu03BaseConocimientoTest extends TestCase
                 'descripcion' => 'Otra descripción.',
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['nombre']);
+            ->assertJsonStructure(['status', 'data' => ['nombre']]);
     }
 
     public function test_director_edita_categoria_conservando_su_nombre(): void
@@ -225,12 +226,12 @@ class Cu03BaseConocimientoTest extends TestCase
         $categoria = $this->crearCategoria(['nombre' => 'Moodle']);
 
         $this->actingAs($director)
-            ->patchJson("/api/categorias/{$categoria->id}", [
+            ->patchJson("/api/categorias/{$categoria->getKey()}", [
                 'nombre' => 'Moodle',
                 'descripcion' => 'Acceso a cursos y tareas.',
             ])
             ->assertOk()
-            ->assertJsonPath('descripcion', 'Acceso a cursos y tareas.');
+            ->assertJsonPath('data.descripcion', 'Acceso a cursos y tareas.');
     }
 
     public function test_desactivar_y_reactivar_categoria(): void
@@ -239,14 +240,14 @@ class Cu03BaseConocimientoTest extends TestCase
         $categoria = $this->crearCategoria();
 
         $this->actingAs($director)
-            ->patchJson("/api/categorias/{$categoria->id}/desactivar")
+            ->patchJson("/api/categorias/{$categoria->getKey()}/desactivar")
             ->assertOk()
-            ->assertJsonPath('activo', false);
+            ->assertJsonPath('data.activo', false);
 
         $this->actingAs($director)
-            ->patchJson("/api/categorias/{$categoria->id}/reactivar")
+            ->patchJson("/api/categorias/{$categoria->getKey()}/reactivar")
             ->assertOk()
-            ->assertJsonPath('activo', true);
+            ->assertJsonPath('data.activo', true);
     }
 
     public function test_categoria_inexistente_devuelve_404(): void

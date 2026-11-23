@@ -17,19 +17,19 @@ export async function registrarFaq(datos: DatosFaq): Promise<Faq> {
 }
 
 export async function guardarFaq(
-  id: number,
+  faq_id: number,
   datos: DatosFaq,
 ): Promise<Faq> {
-  const { data } = await api.patch<Faq>(`/faqs/${id}`, datos)
+  const { data } = await api.patch<Faq>(`/faqs/${faq_id}`, datos)
   return data
 }
 
-export async function desactivarFaq(id: number): Promise<Faq> {
-  const { data } = await api.patch<Faq>(`/faqs/${id}/desactivar`)
+export async function desactivarFaq(faq_id: number): Promise<Faq> {
+  const { data } = await api.patch<Faq>(`/faqs/${faq_id}/desactivar`)
   return data
 }
 
-export async function reactivarFaq(id: number): Promise<Faq> {
-  const { data } = await api.patch<Faq>(`/faqs/${id}/reactivar`)
+export async function reactivarFaq(faq_id: number): Promise<Faq> {
+  const { data } = await api.patch<Faq>(`/faqs/${faq_id}/reactivar`)
   return data
 }

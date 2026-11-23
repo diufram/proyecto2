@@ -21,8 +21,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-function eventoDe(asunto: string) {
-  return asunto.split('] ')[1] ?? asunto
+function eventoDe(titulo: string) {
+  return titulo.split('] ')[1] ?? titulo
 }
 
 export function NotificacionesPage() {
@@ -96,16 +96,16 @@ export function NotificacionesPage() {
             </TableHeader>
             <TableBody>
               {notificaciones.map((notificacion) => (
-                <TableRow key={notificacion.id}>
+                <TableRow key={notificacion.notificacion_id}>
                   <TableCell className="max-w-xl">
                     <div className="flex items-center gap-3">
                       <IconoRecurso icono={Bell} />
                       <div className="flex min-w-0 flex-col items-start gap-1">
                         <Chip color="sky">
-                          {eventoDe(notificacion.asunto)}
+                          {eventoDe(notificacion.titulo)}
                         </Chip>
                         <span className="line-clamp-1 text-xs text-muted-foreground">
-                          {notificacion.cuerpo}
+                          {notificacion.contenido}
                         </span>
                       </div>
                     </div>

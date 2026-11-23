@@ -4,17 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NotificacionResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Notificacion;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\JsonResponse;
 
 class NotificacionController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public function listar(): JsonResponse
     {
-        return NotificacionResource::collection(
+        return Respuesta::exito(NotificacionResource::collection(
             Notificacion::orderByDesc('fecha_creacion')
-                ->orderByDesc('id')
+                ->orderByDesc('notificacion_id')
                 ->get()
-        );
+        ));
     }
 }

@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('usuario', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('rol_id')->constrained('rol')->restrictOnDelete();
+            $table->unsignedInteger('ci')->primary();
+            $table->foreignId('rol_id')->constrained('rol', 'rol_id')->restrictOnDelete();
             $table->string('nombre', 50);
             $table->string('apellido', 50);
             $table->string('correo', 100)->unique();

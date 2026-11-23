@@ -9,8 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('rol', function (Blueprint $table) {
-            $table->id();
+            $table->id('rol_id');
             $table->string('nombre', 20)->unique();
+            $table->string('descripcion', 80)->nullable();
             $table->timestamp('fecha_creacion')->nullable();
             $table->timestamp('fecha_actualizacion')->nullable();
         });

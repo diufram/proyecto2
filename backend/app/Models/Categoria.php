@@ -14,6 +14,8 @@ class Categoria extends Model
 
     protected $table = 'categoria';
 
+    protected $primaryKey = 'categoria_id';
+
     protected function casts(): array
     {
         return [

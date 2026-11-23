@@ -10,19 +10,19 @@ class ConversacionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'conversacion_id' => $this->getKey(),
             'estado' => $this->estado,
             'faq_id' => $this->faq_id,
             'faq' => $this->whenLoaded(
                 'faq',
                 fn () => $this->faq
                     ? [
-                        'id' => $this->faq->id,
+                        'faq_id' => $this->faq->getKey(),
                         'pregunta' => $this->faq->pregunta,
                     ]
                     : null
             ),
-            'ticket_id' => $this->ticket?->id,
+            'ticket_id' => $this->ticket?->getKey(),
             'fecha_creacion' => $this->fecha_creacion?->toIso8601String(),
             'primer_mensaje' => $this->whenLoaded(
                 'primerMensaje',

@@ -10,7 +10,7 @@ class CategoriaResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'categoria_id' => $this->getKey(),
             'nombre' => $this->nombre,
             'descripcion' => $this->descripcion,
             'activo' => $this->activo,

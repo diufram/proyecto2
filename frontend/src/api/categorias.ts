@@ -19,19 +19,19 @@ export async function registrarCategoria(
 }
 
 export async function guardarCategoria(
-  id: number,
+  categoria_id: number,
   datos: DatosCategoria,
 ): Promise<Categoria> {
-  const { data } = await api.patch<Categoria>(`/categorias/${id}`, datos)
+  const { data } = await api.patch<Categoria>(`/categorias/${categoria_id}`, datos)
   return data
 }
 
-export async function desactivarCategoria(id: number): Promise<Categoria> {
-  const { data } = await api.patch<Categoria>(`/categorias/${id}/desactivar`)
+export async function desactivarCategoria(categoria_id: number): Promise<Categoria> {
+  const { data } = await api.patch<Categoria>(`/categorias/${categoria_id}/desactivar`)
   return data
 }
 
-export async function reactivarCategoria(id: number): Promise<Categoria> {
-  const { data } = await api.patch<Categoria>(`/categorias/${id}/reactivar`)
+export async function reactivarCategoria(categoria_id: number): Promise<Categoria> {
+  const { data } = await api.patch<Categoria>(`/categorias/${categoria_id}/reactivar`)
   return data
 }

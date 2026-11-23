@@ -4,19 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Concerns\RegistraBitacora;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreCategoriaRequest;
-use App\Http\Requests\UpdateCategoriaRequest;
+use App\Http\Requests\ActualizarCategoriaRequest;
+use App\Http\Requests\CrearCategoriaRequest;
 use App\Http\Resources\CategoriaResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Categoria;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CategoriaController extends Controller
 {
     use RegistraBitacora;
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function listar(Request $request): JsonResponse
     {
         $consulta = Categoria::query();
 
@@ -24,12 +24,12 @@ class CategoriaController extends Controller
             $consulta->where('activo', true);
         }
 
-        return CategoriaResource::collection(
+        return Respuesta::exito(CategoriaResource::collection(
             $consulta->orderBy('nombre')->get()
-        );
+        ));
     }
 
-    public function store(StoreCategoriaRequest $request): JsonResponse
+    public function crear(CrearCategoriaRequest $request): JsonResponse
     {
         $categoria = Categoria::create([
             ...$request->validated(),
@@ -44,11 +44,11 @@ class CategoriaController extends Controller
             "Categoría registrada: {$categoria->nombre}."
         );
 
-        return (new CategoriaResource($categoria))->response()->setStatusCode(201);
+        return Respuesta::exito(new CategoriaResource($categoria), 201);
     }
 
-    public function update(
-        UpdateCategoriaRequest $request,
+    public function actualizar(
+        ActualizarCategoriaRequest $request,
         Categoria $categoria
     ): JsonResponse {
         $categoria->update($request->validated());
@@ -61,7 +61,7 @@ class CategoriaController extends Controller
             "Categoría actualizada: {$categoria->nombre}."
         );
 
-        return (new CategoriaResource($categoria))->response();
+        return Respuesta::exito(new CategoriaResource($categoria));
     }
 
     public function desactivar(
@@ -78,7 +78,7 @@ class CategoriaController extends Controller
             "Categoría desactivada: {$categoria->nombre}."
         );
 
-        return (new CategoriaResource($categoria))->response();
+        return Respuesta::exito(new CategoriaResource($categoria));
     }
 
     public function reactivar(
@@ -95,6 +95,6 @@ class CategoriaController extends Controller
             "Categoría reactivada: {$categoria->nombre}."
         );
 
-        return (new CategoriaResource($categoria))->response();
+        return Respuesta::exito(new CategoriaResource($categoria));
     }
 }

@@ -1,29 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2, Info } from 'lucide-react'
+import { toast } from 'sonner'
 import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  Info,
-  Send,
-} from 'lucide-react'
-import {
-  adjuntarArchivo,
   asignarTicket,
   cerrarTicket,
-  responderTicket,
   resolverTicket,
   verTicket,
 } from '@/api/tickets'
 import { listarTecnicos } from '@/api/usuarios'
-import { useUsuarioActual } from '@/stores/authStore'
+import { useUsuarioActual } from '@/stores/sesionStore'
 import type { Ticket } from '@/types/ticket'
-import type { UsuarioAdmin } from '@/types/usuario'
+import type { Tecnico } from '@/types/usuario'
 import { mensajeDeError } from '@/utils/errores'
 import { formatearFecha } from '@/utils/fechas'
+import { RespuestaTicketForm } from '@/components/forms/RespuestaTicketForm'
 import { Chip } from '@/components/shared/Chip'
-import { ZonaAdjuntar } from '@/components/shared/ZonaAdjuntar'
 import { EstadoTicketBadge } from '@/components/shared/EstadoTicketBadge'
 import { MensajeBurbuja } from '@/components/shared/MensajeBurbuja'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -44,48 +36,29 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { Textarea } from '@/components/ui/textarea'
 
 export function TicketDetallePage() {
-  const { id } = useParams()
+  const params = useParams()
   const navigate = useNavigate()
   const usuario = useUsuarioActual()
-  const ticketId = Number(id)
+  const ticket_id = Number(params.ticket_id)
   const [ticket, setTicket] = useState<Ticket | null>(null)
-  const [tecnicos, setTecnicos] = useState<UsuarioAdmin[]>([])
-  const [tecnicoId, setTecnicoId] = useState('')
-  const [texto, setTexto] = useState('')
-  const [archivo, setArchivo] = useState<File | null>(null)
-  const [errorArchivo, setErrorArchivo] = useState('')
+  const [tecnicos, setTecnicos] = useState<Tecnico[]>([])
+  const [tecnico_ci, setTecnico_ci] = useState('')
   const [cargando, setCargando] = useState(true)
   const [errorCarga, setErrorCarga] = useState('')
-  const [errorAccion, setErrorAccion] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const previewUrl = useMemo(
-    () => (archivo ? URL.createObjectURL(archivo) : null),
-    [archivo],
-  )
-
-  useEffect(
-    () => () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl)
-      }
-    },
-    [previewUrl],
-  )
+  const [procesando, setProcesando] = useState(false)
 
   useEffect(() => {
     let activo = true
 
-    verTicket(ticketId)
+    verTicket(ticket_id)
       .then((datos) => {
         if (!activo) {
           return
         }
 
         setTicket(datos)
-        setTecnicoId(datos.tecnico ? String(datos.tecnico.id) : '')
       })
       .catch((fallo) => {
         if (activo) {
@@ -103,10 +76,10 @@ export function TicketDetallePage() {
     return () => {
       activo = false
     }
-  }, [ticketId])
+  }, [ticket_id])
 
   useEffect(() => {
-    if (usuario.rol !== 'Director') {
+    if (usuario.rol.nombre !== 'Director') {
       return
     }
 
@@ -120,9 +93,9 @@ export function TicketDetallePage() {
       })
       .catch((fallo) => {
         if (activo) {
-          setErrorAccion(
-            mensajeDeError(fallo, 'No se pudieron cargar los técnicos.'),
-          )
+          toast.error('No se pudieron cargar los técnicos', {
+            description: mensajeDeError(fallo, 'Inténtalo de nuevo.'),
+          })
         }
       })
 
@@ -132,66 +105,27 @@ export function TicketDetallePage() {
   }, [usuario.rol])
 
   const recargar = async () => {
-    const datos = await verTicket(ticketId)
+    const datos = await verTicket(ticket_id)
     setTicket(datos)
-    setTecnicoId(datos.tecnico ? String(datos.tecnico.id) : '')
-  }
-
-  const enviarRespuesta = async (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault()
-
-    if (!ticket || (!texto.trim() && !archivo)) {
-      return
-    }
-
-    setEnviando(true)
-    setErrorAccion('')
-
-    try {
-      const mensaje = await responderTicket(
-        ticket.id,
-        texto.trim() || 'Archivo adjunto',
-      )
-      setTexto('')
-
-      if (archivo) {
-        try {
-          await adjuntarArchivo(ticket.id, mensaje.id, archivo)
-          setArchivo(null)
-          setErrorArchivo('')
-        } catch (fallo) {
-          setErrorAccion(
-            mensajeDeError(
-              fallo,
-              'El mensaje se envió, pero no se pudo adjuntar el archivo.',
-            ),
-          )
-        }
-      }
-
-      await recargar()
-    } catch (fallo) {
-      setErrorAccion(mensajeDeError(fallo, 'No se pudo enviar la respuesta.'))
-    } finally {
-      setEnviando(false)
-    }
   }
 
   const asignar = async () => {
-    if (!ticket || !tecnicoId) {
+    if (!ticket || !tecnico_ci) {
       return
     }
 
-    setEnviando(true)
-    setErrorAccion('')
+    setProcesando(true)
 
     try {
-      await asignarTicket(ticket.id, Number(tecnicoId))
+      await asignarTicket(ticket.ticket_id, Number(tecnico_ci))
+      toast.success('Ticket asignado')
       await recargar()
     } catch (fallo) {
-      setErrorAccion(mensajeDeError(fallo, 'No se pudo asignar el ticket.'))
+      toast.error('No se pudo asignar el ticket', {
+        description: mensajeDeError(fallo, 'Inténtalo de nuevo.'),
+      })
     } finally {
-      setEnviando(false)
+      setProcesando(false)
     }
   }
 
@@ -200,16 +134,18 @@ export function TicketDetallePage() {
       return
     }
 
-    setEnviando(true)
-    setErrorAccion('')
+    setProcesando(true)
 
     try {
-      await resolverTicket(ticket.id)
+      await resolverTicket(ticket.ticket_id)
+      toast.success('Ticket resuelto')
       await recargar()
     } catch (fallo) {
-      setErrorAccion(mensajeDeError(fallo, 'No se pudo resolver el ticket.'))
+      toast.error('No se pudo resolver el ticket', {
+        description: mensajeDeError(fallo, 'Inténtalo de nuevo.'),
+      })
     } finally {
-      setEnviando(false)
+      setProcesando(false)
     }
   }
 
@@ -218,16 +154,18 @@ export function TicketDetallePage() {
       return
     }
 
-    setEnviando(true)
-    setErrorAccion('')
+    setProcesando(true)
 
     try {
-      await cerrarTicket(ticket.id)
+      await cerrarTicket(ticket.ticket_id)
+      toast.success('Ticket cerrado')
       await recargar()
     } catch (fallo) {
-      setErrorAccion(mensajeDeError(fallo, 'No se pudo cerrar el ticket.'))
+      toast.error('No se pudo cerrar el ticket', {
+        description: mensajeDeError(fallo, 'Inténtalo de nuevo.'),
+      })
     } finally {
-      setEnviando(false)
+      setProcesando(false)
     }
   }
 
@@ -279,16 +217,15 @@ export function TicketDetallePage() {
     )
   }
 
-  const esDirector = usuario.rol === 'Director'
+  const esDirector = usuario.rol.nombre === 'Director'
   const esTecnicoAsignado =
-    usuario.rol === 'Técnico' && ticket.tecnico?.id === usuario.id
-  const esSolicitante = ticket.solicitante.id === usuario.id
+    usuario.rol.nombre === 'Técnico' && ticket.tecnico?.ci === usuario.ci
+  const esSolicitante = ticket.solicitante.ci === usuario.ci
   const resuelto = ticket.estado === 'resuelto'
   const cerrado = ticket.estado === 'cerrado'
   const puedeVer = esDirector || esTecnicoAsignado || esSolicitante
-  const puedeResponder =
-    !cerrado && (esTecnicoAsignado || esSolicitante)
-  const puedeAsignar = esDirector && !resuelto && !cerrado
+  const puedeResponder = !cerrado && (esTecnicoAsignado || esSolicitante)
+  const puedeAsignar = esDirector && !resuelto && !cerrado && !ticket?.tecnico
 
   if (!puedeVer) {
     return (
@@ -317,7 +254,7 @@ export function TicketDetallePage() {
           </Button>
           <div>
             <h1 className="text-xl font-semibold tracking-tight">
-              {ticket.asunto}
+              {ticket.titulo}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <EstadoTicketBadge estado={ticket.estado} />
@@ -326,13 +263,6 @@ export function TicketDetallePage() {
           </div>
         </div>
       </div>
-
-      {errorAccion && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertDescription>{errorAccion}</AlertDescription>
-        </Alert>
-      )}
 
       {resuelto && (
         <Alert>
@@ -374,7 +304,7 @@ export function TicketDetallePage() {
             <CardContent className="space-y-4">
               {ticket.mensajes.map((mensaje) => (
                 <MensajeBurbuja
-                  key={mensaje.id}
+                  key={mensaje.mensaje_id}
                   mensaje={mensaje}
                   propio={
                     (mensaje.emisor === 'tecnico' && esTecnicoAsignado) ||
@@ -390,38 +320,10 @@ export function TicketDetallePage() {
           {puedeResponder && (
             <Card>
               <CardContent className="pt-6">
-                <form onSubmit={enviarRespuesta} className="space-y-3">
-                  <Textarea
-                    value={texto}
-                    maxLength={1000}
-                    rows={3}
-                    placeholder="Escribe una respuesta…"
-                    onChange={(evento) => setTexto(evento.target.value)}
-                  />
-
-                  <ZonaAdjuntar
-                    archivo={archivo}
-                    previewUrl={previewUrl}
-                    onSeleccionar={(seleccionado) => setArchivo(seleccionado)}
-                    onQuitar={() => setArchivo(null)}
-                    onError={setErrorArchivo}
-                  />
-
-                  {errorArchivo && (
-                    <p className="text-xs text-destructive">{errorArchivo}</p>
-                  )}
-
-                  <div className="flex justify-end">
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={enviando || (!texto.trim() && !archivo)}
-                    >
-                      <Send className="size-4" />
-                      {enviando ? 'Enviando…' : 'Enviar'}
-                    </Button>
-                  </div>
-                </form>
+                <RespuestaTicketForm
+                  ticket_id={ticket.ticket_id}
+                  onEnviado={recargar}
+                />
               </CardContent>
             </Card>
           )}
@@ -486,15 +388,15 @@ export function TicketDetallePage() {
               <CardContent className="space-y-3">
                 <div className="space-y-2">
                   <Label htmlFor="ticket-tecnico">Técnico</Label>
-                  <Select value={tecnicoId} onValueChange={setTecnicoId}>
+                  <Select value={tecnico_ci} onValueChange={setTecnico_ci}>
                     <SelectTrigger id="ticket-tecnico" className="w-full">
                       <SelectValue placeholder="Selecciona un técnico" />
                     </SelectTrigger>
                     <SelectContent>
                       {tecnicos.map((tecnico) => (
                         <SelectItem
-                          key={tecnico.id}
-                          value={String(tecnico.id)}
+                          key={tecnico.ci}
+                          value={String(tecnico.ci)}
                         >
                           {tecnico.nombre} {tecnico.apellido}
                         </SelectItem>
@@ -510,9 +412,9 @@ export function TicketDetallePage() {
                 <Button
                   className="w-full"
                   onClick={() => void asignar()}
-                  disabled={!tecnicoId || enviando}
+                  disabled={!tecnico_ci || procesando}
                 >
-                  {enviando ? 'Asignando…' : 'Asignar'}
+                  {procesando ? 'Asignando…' : 'Asignar'}
                 </Button>
               </CardContent>
             </Card>
@@ -528,17 +430,17 @@ export function TicketDetallePage() {
                   <Button
                     className="w-full"
                     onClick={() => void cerrar()}
-                    disabled={enviando}
+                    disabled={procesando}
                   >
-                    {enviando ? 'Cerrando…' : 'Cerrar ticket'}
+                    {procesando ? 'Cerrando…' : 'Cerrar ticket'}
                   </Button>
                 ) : (
                   <Button
                     className="w-full"
                     onClick={() => void resolver()}
-                    disabled={enviando}
+                    disabled={procesando}
                   >
-                    {enviando ? 'Resolviendo…' : 'Resolver ticket'}
+                    {procesando ? 'Resolviendo…' : 'Resolver ticket'}
                   </Button>
                 )}
               </CardContent>

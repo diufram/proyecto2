@@ -1,13 +1,14 @@
 import type { EmisorMensaje, MensajeTicket } from '@/types/ticket'
 
 export interface AdjuntoApi {
-  id: number
+  adjunto_id: number
   nombre_original: string
   ruta: string
+  url: string
 }
 
 export interface MensajeApi {
-  id: number
+  mensaje_id: number
   emisor: EmisorMensaje
   contenido: string
   fecha_creacion: string
@@ -15,9 +16,11 @@ export interface MensajeApi {
 }
 
 export const aMensaje = (mensaje: MensajeApi): MensajeTicket => ({
-  id: mensaje.id,
+  mensaje_id: mensaje.mensaje_id,
   emisor: mensaje.emisor,
   contenido: mensaje.contenido,
   fecha_creacion: mensaje.fecha_creacion,
-  adjunto: mensaje.adjunto?.nombre_original,
+  adjunto: mensaje.adjunto
+    ? { nombre: mensaje.adjunto.nombre_original, url: mensaje.adjunto.url }
+    : undefined,
 })

@@ -10,9 +10,11 @@ return new class extends Migration
     {
         Schema::create('sesion', function (Blueprint $table) {
             $table->string('id')->primary();
-            $table->foreignId('usuario_id')->nullable()->constrained('usuario')->cascadeOnDelete();
+            $table->unsignedInteger('usuario_ci')->nullable();
             $table->longText('datos');
             $table->integer('ultima_actividad')->index();
+
+            $table->foreign('usuario_ci')->references('ci')->on('usuario')->cascadeOnDelete();
         });
     }
 

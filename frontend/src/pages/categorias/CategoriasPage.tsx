@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import { AlertCircle, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   desactivarCategoria,
-  guardarCategoria,
   listarCategorias,
   reactivarCategoria,
-  registrarCategoria,
 } from '@/api/categorias'
 import type { Categoria } from '@/types/catalogo'
 import { mensajeDeError } from '@/utils/errores'
+import { CategoriaForm } from '@/components/forms/CategoriaForm'
 import { ConfirmarEstadoDialog } from '@/components/shared/ConfirmarEstadoDialog'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -18,31 +17,16 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { TablaCategorias } from './TablaCategorias'
 
 interface ConfirmacionCategoria {
   categoria: Categoria
   activo: boolean
-}
-
-interface FormularioCategoria {
-  nombre: string
-  descripcion: string
-}
-
-const FORMULARIO_VACIO: FormularioCategoria = {
-  nombre: '',
-  descripcion: '',
 }
 
 const ordenar = (categorias: Categoria[]) =>
@@ -51,17 +35,13 @@ const ordenar = (categorias: Categoria[]) =>
 export function CategoriasPage() {
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [cargando, setCargando] = useState(true)
-  const [guardando, setGuardando] = useState(false)
+  const [procesando, setProcesando] = useState(false)
   const [error, setError] = useState('')
-  const [errorFormulario, setErrorFormulario] = useState('')
   const [dialogoAbierto, setDialogoAbierto] = useState(false)
   const [categoriaEditando, setCategoriaEditando] =
     useState<Categoria | null>(null)
-  const [formulario, setFormulario] =
-    useState<FormularioCategoria>(FORMULARIO_VACIO)
   const [confirmacion, setConfirmacion] =
     useState<ConfirmacionCategoria | null>(null)
-
   useEffect(() => {
     let activo = true
 
@@ -73,7 +53,9 @@ export function CategoriasPage() {
       })
       .catch((fallo) => {
         if (activo) {
-          setError(mensajeDeError(fallo, 'No se pudieron cargar las categorías.'))
+          setError(
+            mensajeDeError(fallo, 'No se pudieron cargar las categorías.'),
+          )
         }
       })
       .finally(() => {
@@ -89,53 +71,27 @@ export function CategoriasPage() {
 
   const abrirCrear = () => {
     setCategoriaEditando(null)
-    setFormulario(FORMULARIO_VACIO)
-    setErrorFormulario('')
     setDialogoAbierto(true)
   }
 
   const abrirEditar = (categoria: Categoria) => {
     setCategoriaEditando(categoria)
-    setFormulario({
-      nombre: categoria.nombre,
-      descripcion: categoria.descripcion,
-    })
-    setErrorFormulario('')
     setDialogoAbierto(true)
   }
 
-  const guardar = async (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault()
-    setGuardando(true)
-    setErrorFormulario('')
-
-    try {
-      if (categoriaEditando) {
-        const actualizada = await guardarCategoria(
-          categoriaEditando.id,
-          formulario,
-        )
-        setCategorias((previas) =>
-          ordenar(
-            previas.map((categoria) =>
-              categoria.id === actualizada.id ? actualizada : categoria,
-            ),
-          ),
-        )
-      } else {
-        const nueva = await registrarCategoria(formulario)
-        setCategorias((previas) => ordenar([...previas, nueva]))
-      }
-
-      setDialogoAbierto(false)
-      setFormulario(FORMULARIO_VACIO)
-    } catch (fallo) {
-      setErrorFormulario(
-        mensajeDeError(fallo, 'No se pudo guardar la categoría.'),
-      )
-    } finally {
-      setGuardando(false)
-    }
+  const alGuardar = (guardada: Categoria) => {
+    setCategorias((previas) =>
+      ordenar(
+        categoriaEditando
+          ? previas.map((categoria) =>
+              categoria.categoria_id === guardada.categoria_id
+                ? guardada
+                : categoria,
+            )
+          : [...previas, guardada],
+      ),
+    )
+    setDialogoAbierto(false)
   }
 
   const alternarEstado = async () => {
@@ -143,23 +99,28 @@ export function CategoriasPage() {
       return
     }
 
-    setGuardando(true)
+    setProcesando(true)
 
     try {
       const actualizada = confirmacion.activo
-        ? await reactivarCategoria(confirmacion.categoria.id)
-        : await desactivarCategoria(confirmacion.categoria.id)
+        ? await reactivarCategoria(confirmacion.categoria.categoria_id)
+        : await desactivarCategoria(confirmacion.categoria.categoria_id)
       setCategorias((previas) =>
         previas.map((categoria) =>
-          categoria.id === actualizada.id ? actualizada : categoria,
+          categoria.categoria_id === actualizada.categoria_id ? actualizada : categoria,
         ),
+      )
+      toast.success(
+        actualizada.activo ? 'Categoría reactivada' : 'Categoría desactivada',
       )
       setConfirmacion(null)
     } catch (fallo) {
-      setError(mensajeDeError(fallo, 'No se pudo cambiar el estado.'))
+      toast.error('No se pudo cambiar el estado', {
+        description: mensajeDeError(fallo, 'Inténtalo de nuevo.'),
+      })
       setConfirmacion(null)
     } finally {
-      setGuardando(false)
+      setProcesando(false)
     }
   }
 
@@ -208,79 +169,23 @@ export function CategoriasPage() {
 
       <Dialog
         open={dialogoAbierto}
-        onOpenChange={(abierto) => {
-          setDialogoAbierto(abierto)
-          if (!abierto) {
-            setErrorFormulario('')
-          }
-        }}
+        onOpenChange={setDialogoAbierto}
       >
         <DialogContent>
-          <form onSubmit={guardar} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>
-                {categoriaEditando ? 'Editar categoría' : 'Nueva categoría'}
-              </DialogTitle>
-              <DialogDescription>
-                Las categorías inactivas no aparecen en los formularios.
-              </DialogDescription>
-            </DialogHeader>
+          <DialogHeader>
+            <DialogTitle>
+              {categoriaEditando ? 'Editar categoría' : 'Nueva categoría'}
+            </DialogTitle>
+            <DialogDescription>
+              Las categorías inactivas no aparecen en los formularios.
+            </DialogDescription>
+          </DialogHeader>
 
-            {errorFormulario && (
-              <Alert variant="destructive">
-                <AlertCircle className="size-4" />
-                <AlertDescription>{errorFormulario}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="categoria-nombre">Nombre</Label>
-              <Input
-                id="categoria-nombre"
-                minLength={3}
-                maxLength={60}
-                value={formulario.nombre}
-                required
-                onChange={(evento) =>
-                  setFormulario({
-                    ...formulario,
-                    nombre: evento.target.value,
-                  })
-                }
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="categoria-descripcion">Descripción</Label>
-              <Textarea
-                id="categoria-descripcion"
-                maxLength={200}
-                rows={3}
-                value={formulario.descripcion}
-                onChange={(evento) =>
-                  setFormulario({
-                    ...formulario,
-                    descripcion: evento.target.value,
-                  })
-                }
-              />
-            </div>
-
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  Cancelar
-                </Button>
-              </DialogClose>
-              <Button type="submit" disabled={guardando}>
-                {guardando
-                  ? 'Guardando…'
-                  : categoriaEditando
-                    ? 'Guardar'
-                    : 'Registrar'}
-              </Button>
-            </DialogFooter>
-          </form>
+          <CategoriaForm
+            categoria={categoriaEditando}
+            onGuardado={alGuardar}
+            onCancelar={() => setDialogoAbierto(false)}
+          />
         </DialogContent>
       </Dialog>
 
@@ -302,7 +207,7 @@ export function CategoriasPage() {
         }
         textoConfirmar={confirmacion?.activo ? 'Reactivar' : 'Desactivar'}
         peligro={confirmacion ? !confirmacion.activo : false}
-        cargando={guardando}
+        cargando={procesando}
         onCancelar={() => setConfirmacion(null)}
         onConfirmar={() => void alternarEstado()}
       />

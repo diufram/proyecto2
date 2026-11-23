@@ -15,15 +15,15 @@ class ConversacionSeeder extends Seeder
         $ahora = now();
 
         $conversaciones = [
-            ['id' => 13, 'token' => 'demo', 'estado' => 'abierta'],
-            ['id' => 14, 'token' => 'demo-14', 'estado' => 'abierta'],
-            ['id' => 15, 'token' => 'demo-15', 'estado' => 'abierta'],
+            ['conversacion_id' => 13, 'token' => 'demo', 'estado' => 'abierta'],
+            ['conversacion_id' => 14, 'token' => 'demo-14', 'estado' => 'abierta'],
+            ['conversacion_id' => 15, 'token' => 'demo-15', 'estado' => 'abierta'],
         ];
 
         foreach ($conversaciones as $conversacion) {
             DB::table('conversacion')->insertOrIgnore([
-                'id' => $conversacion['id'],
-                'token' => $conversacion['token'],
+                'conversacion_id' => $conversacion['conversacion_id'],
+                'token_hash' => hash('sha256', $conversacion['token']),
                 'faq_id' => null,
                 'estado' => $conversacion['estado'],
                 'fecha_creacion' => $ahora,

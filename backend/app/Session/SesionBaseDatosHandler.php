@@ -52,7 +52,7 @@ class SesionBaseDatosHandler extends DatabaseSessionHandler
     protected function addUserInformation(&$payload)
     {
         if ($this->container->bound(Guard::class)) {
-            $payload['usuario_id'] = $this->userId();
+            $payload['usuario_ci'] = $this->userId();
         }
 
         return $this;

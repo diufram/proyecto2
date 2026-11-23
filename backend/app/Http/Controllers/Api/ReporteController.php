@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Responses\Respuesta;
 use App\Models\Ticket;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -11,11 +12,11 @@ use Illuminate\Support\Facades\DB;
 
 class ReporteController extends Controller
 {
-    public function tickets(Request $request): JsonResponse
+    public function reporteTickets(Request $request): JsonResponse
     {
         [$desde, $hasta] = $this->periodo($request);
 
-        $tickets = Ticket::with(['categoria', 'asignacionActiva.usuario'])
+        $tickets = Ticket::with(['categoria', 'tecnico'])
             ->whereBetween('fecha_creacion', [$desde, $hasta])
             ->get();
 
@@ -43,10 +44,10 @@ class ReporteController extends Controller
             ->values();
 
         $porTecnico = $tickets
-            ->filter(fn ($ticket) => $ticket->asignacionActiva?->usuario)
-            ->groupBy(fn ($ticket) => $ticket->asignacionActiva->usuario_id)
+            ->filter(fn ($ticket) => $ticket->tecnico !== null)
+            ->groupBy(fn ($ticket) => $ticket->tecnico_ci)
             ->map(function ($grupo) {
-                $usuario = $grupo->first()->asignacionActiva->usuario;
+                $usuario = $grupo->first()->tecnico;
 
                 return [
                     'tecnico' => "{$usuario->nombre} {$usuario->apellido}",
@@ -59,7 +60,7 @@ class ReporteController extends Controller
             ])
             ->values();
 
-        return response()->json([
+        return Respuesta::exito([
             'periodo' => [
                 'desde' => $desde->toDateString(),
                 'hasta' => $hasta->toDateString(),
@@ -71,7 +72,7 @@ class ReporteController extends Controller
         ]);
     }
 
-    public function bot(Request $request): JsonResponse
+    public function reporteBot(Request $request): JsonResponse
     {
         [$desde, $hasta] = $this->periodo($request);
 
@@ -84,15 +85,15 @@ class ReporteController extends Controller
         $abiertas = (clone $consulta)->where('estado', 'abierta')->count();
 
         $faqMasUsadas = DB::table('conversacion')
-            ->join('faq', 'faq.id', '=', 'conversacion.faq_id')
+            ->join('faq', 'faq.faq_id', '=', 'conversacion.faq_id')
             ->whereBetween('conversacion.fecha_creacion', [$desde, $hasta])
             ->select('faq.pregunta as faq', DB::raw('count(*) as total'))
-            ->groupBy('faq.id', 'faq.pregunta')
+            ->groupBy('faq.faq_id', 'faq.pregunta')
             ->orderByDesc('total')
             ->orderBy('faq.pregunta')
             ->get();
 
-        return response()->json([
+        return Respuesta::exito([
             'periodo' => [
                 'desde' => $desde->toDateString(),
                 'hasta' => $hasta->toDateString(),

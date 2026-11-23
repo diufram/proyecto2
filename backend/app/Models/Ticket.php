@@ -5,16 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'conversacion_id',
-    'solicitante_id',
+    'solicitante_ci',
+    'tecnico_ci',
     'categoria_id',
-    'asunto',
+    'titulo',
     'descripcion',
     'estado',
+    'fecha_asignacion',
     'fecha_resuelto',
 ])]
 class Ticket extends Model
@@ -25,35 +25,33 @@ class Ticket extends Model
 
     protected $table = 'ticket';
 
+    protected $primaryKey = 'ticket_id';
+
     protected function casts(): array
     {
         return [
+            'fecha_asignacion' => 'datetime',
             'fecha_resuelto' => 'datetime',
         ];
     }
 
     public function conversacion(): BelongsTo
     {
-        return $this->belongsTo(Conversacion::class);
+        return $this->belongsTo(Conversacion::class, 'conversacion_id');
     }
 
     public function solicitante(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'solicitante_id');
+        return $this->belongsTo(Usuario::class, 'solicitante_ci', 'ci');
+    }
+
+    public function tecnico(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'tecnico_ci', 'ci');
     }
 
     public function categoria(): BelongsTo
     {
-        return $this->belongsTo(Categoria::class);
-    }
-
-    public function asignaciones(): HasMany
-    {
-        return $this->hasMany(Asignacion::class);
-    }
-
-    public function asignacionActiva(): HasOne
-    {
-        return $this->hasOne(Asignacion::class)->where('estado', 'activa');
+        return $this->belongsTo(Categoria::class, 'categoria_id');
     }
 }

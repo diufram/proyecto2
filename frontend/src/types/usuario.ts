@@ -1,24 +1,21 @@
-export type Rol = 'Director' | 'Técnico' | 'Docente' | 'Estudiante'
+export type NombreRol = 'Director' | 'Técnico' | 'Docente' | 'Estudiante'
 
-export interface RolResumen {
-  id: number
-  nombre: Rol
+export interface Rol {
+  rol_id: number
+  nombre: NombreRol
+  descripcion: string | null
 }
 
 export interface Usuario {
-  id: number
+  ci: number
   nombre: string
   apellido: string
   correo: string
   rol: Rol
+  activo: boolean
+  fecha_creacion: string | null
 }
 
-export interface UsuarioAdmin {
-  id: number
-  nombre: string
-  apellido: string
-  correo: string
-  rol: RolResumen
-  activo: boolean
-  fecha_creacion: string
-}
+export type Tecnico = Usuario
+
+export type Solicitante = Usuario

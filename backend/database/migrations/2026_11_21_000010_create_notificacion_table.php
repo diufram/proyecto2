@@ -9,10 +9,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('notificacion', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('ticket_id')->constrained('ticket')->restrictOnDelete();
-            $table->string('asunto', 150);
-            $table->text('cuerpo');
+            $table->id('notificacion_id');
+            $table->foreignId('ticket_id')->constrained('ticket', 'ticket_id')->restrictOnDelete();
+            $table->string('titulo', 150);
+            $table->text('contenido');
             $table->timestamp('fecha_creacion')->nullable();
             $table->timestamp('fecha_actualizacion')->nullable();
         });

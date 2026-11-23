@@ -1,7 +1,8 @@
 import api from './client'
-import type { RolResumen, UsuarioAdmin } from '@/types/usuario'
+import type { Rol, Solicitante, Tecnico, Usuario } from '@/types/usuario'
 
 export interface NuevoTecnico {
+  ci: number
   nombre: string
   apellido: string
   correo: string
@@ -16,44 +17,44 @@ export interface EditarUsuario {
   rol_id: number
 }
 
-export async function listarSolicitantes(): Promise<UsuarioAdmin[]> {
-  const { data } = await api.get<UsuarioAdmin[]>('/solicitantes')
+export async function listarSolicitantes(): Promise<Solicitante[]> {
+  const { data } = await api.get<Solicitante[]>('/solicitantes')
   return data
 }
 
-export async function listarTecnicos(): Promise<UsuarioAdmin[]> {
-  const { data } = await api.get<UsuarioAdmin[]>('/tecnicos')
+export async function listarTecnicos(): Promise<Tecnico[]> {
+  const { data } = await api.get<Tecnico[]>('/tecnicos')
   return data
 }
 
-export async function listarRoles(): Promise<RolResumen[]> {
-  const { data } = await api.get<RolResumen[]>('/roles')
+export async function listarRoles(): Promise<Rol[]> {
+  const { data } = await api.get<Rol[]>('/roles')
   return data
 }
 
 export async function registrarTecnico(
   datos: NuevoTecnico,
-): Promise<UsuarioAdmin> {
-  const { data } = await api.post<UsuarioAdmin>('/tecnicos', datos)
+): Promise<Tecnico> {
+  const { data } = await api.post<Tecnico>('/tecnicos', datos)
   return data
 }
 
 export async function guardarUsuario(
-  id: number,
+  ci: number,
   datos: EditarUsuario,
-): Promise<UsuarioAdmin> {
-  const { data } = await api.patch<UsuarioAdmin>(`/usuarios/${id}`, datos)
+): Promise<Usuario> {
+  const { data } = await api.patch<Usuario>(`/usuarios/${ci}`, datos)
   return data
 }
 
-export async function desactivarUsuario(id: number): Promise<UsuarioAdmin> {
-  const { data } = await api.patch<UsuarioAdmin>(
-    `/usuarios/${id}/desactivar`,
+export async function desactivarUsuario(ci: number): Promise<Usuario> {
+  const { data } = await api.patch<Usuario>(
+    `/usuarios/${ci}/desactivar`,
   )
   return data
 }
 
-export async function reactivarUsuario(id: number): Promise<UsuarioAdmin> {
-  const { data } = await api.patch<UsuarioAdmin>(`/usuarios/${id}/reactivar`)
+export async function reactivarUsuario(ci: number): Promise<Usuario> {
+  const { data } = await api.patch<Usuario>(`/usuarios/${ci}/reactivar`)
   return data
 }

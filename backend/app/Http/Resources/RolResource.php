@@ -10,8 +10,9 @@ class RolResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'rol_id' => $this->getKey(),
             'nombre' => $this->nombre,
+            'descripcion' => $this->descripcion,
         ];
     }
 }

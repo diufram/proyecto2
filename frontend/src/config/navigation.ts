@@ -13,13 +13,13 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
-import type { Rol } from '@/types/usuario'
+import type { NombreRol } from '@/types/usuario'
 
 export interface NavItem {
   label: string
   to: string
   icon: LucideIcon
-  roles: Rol[]
+  roles: NombreRol[]
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -98,6 +98,6 @@ export const CONFIG_ITEM: NavItem = {
   roles: ['Director', 'Técnico', 'Docente', 'Estudiante'],
 }
 
-export function navItemsFor(rol: Rol): NavItem[] {
+export function navItemsFor(rol: NombreRol): NavItem[] {
   return NAV_ITEMS.filter((item) => item.roles.includes(rol))
 }

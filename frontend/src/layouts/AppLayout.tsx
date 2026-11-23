@@ -9,11 +9,12 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CONFIG_ITEM, navItemsFor } from '@/config/navigation'
-import { useAuthStore } from '@/stores/authStore'
+import { useSesionStore } from '@/stores/sesionStore'
 import type { NavItem } from '@/config/navigation'
 import type { Usuario } from '@/types/usuario'
 import { BuscadorGlobal } from '@/components/shared/BuscadorGlobal'
 import { RolBadge } from '@/components/shared/RolBadge'
+import { ContadorVistas } from '@/components/shared/ContadorVistas'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,8 +46,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ usuario }: AppLayoutProps) {
   const navigate = useNavigate()
-  const cerrarSesion = useAuthStore((state) => state.cerrarSesion)
-  const items = navItemsFor(usuario.rol)
+  const cerrarSesion = useSesionStore((state) => state.cerrarSesion)
+  const items = navItemsFor(usuario.rol.nombre)
 
   const salir = async () => {
     await cerrarSesion()
@@ -126,7 +127,7 @@ export function AppLayout({ usuario }: AppLayoutProps) {
               </DialogContent>
             </Dialog>
 
-            <BuscadorGlobal usuario={usuario} />
+            <BuscadorGlobal />
 
             <div className="ml-auto flex items-center gap-1">
               <Separator orientation="vertical" className="mx-1 h-6" />
@@ -144,7 +145,7 @@ export function AppLayout({ usuario }: AppLayoutProps) {
                         {usuario.nombre} {usuario.apellido}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {usuario.rol}
+                        {usuario.rol.nombre}
                       </span>
                     </span>
                     <ChevronDown className="size-4 text-muted-foreground" />
@@ -153,7 +154,7 @@ export function AppLayout({ usuario }: AppLayoutProps) {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel className="flex items-center justify-between gap-2">
                     <span>{usuario.correo}</span>
-                    <RolBadge rol={usuario.rol} />
+                    <RolBadge rol={usuario.rol.nombre} />
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
@@ -176,7 +177,7 @@ export function AppLayout({ usuario }: AppLayoutProps) {
 
           <footer className="flex shrink-0 flex-col gap-1 border-t bg-background px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-6">
             <span>© 2026 Tecnoweb · Mesa de ayuda</span>
-            <span>Visitas: 0</span>
+            <ContadorVistas />
           </footer>
         </div>
       </div>

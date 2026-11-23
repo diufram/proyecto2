@@ -6,32 +6,28 @@ use App\Http\Controllers\Concerns\AutorizaTickets;
 use App\Http\Controllers\Concerns\NotificaSolicitante;
 use App\Http\Controllers\Concerns\RegistraBitacora;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreMensajeRequest;
+use App\Http\Requests\CrearMensajeRequest;
 use App\Http\Resources\MensajeResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class MensajeController extends Controller
 {
     use AutorizaTickets, NotificaSolicitante, RegistraBitacora;
 
-    public function store(
-        StoreMensajeRequest $request,
+    public function crear(
+        CrearMensajeRequest $request,
         Ticket $ticket
     ): JsonResponse {
         $usuario = $request->user();
 
         if (! $this->puedeInteractuar($usuario, $ticket)) {
-            return response()->json([
-                'message' => 'No tienes permiso sobre este ticket.',
-            ], 403);
+            return Respuesta::fallo('No tienes permiso sobre este ticket.', 403);
         }
 
         if ($ticket->estado === 'cerrado') {
-            return response()->json([
-                'message' => 'El ticket está cerrado.',
-            ], 422);
+            return Respuesta::fallo('El ticket está cerrado.', 422);
         }
 
         $emisor = match ($usuario->rol?->nombre) {
@@ -42,9 +38,7 @@ class MensajeController extends Controller
         };
 
         if (! $emisor) {
-            return response()->json([
-                'message' => 'No tienes permiso sobre este ticket.',
-            ], 403);
+            return Respuesta::fallo('No tienes permiso sobre este ticket.', 403);
         }
 
         $mensaje = $ticket->conversacion->mensajes()->create([
@@ -65,7 +59,7 @@ class MensajeController extends Controller
             $usuario,
             'responder',
             'exito',
-            "Respuesta en ticket #{$ticket->id}."
+            "Respuesta en ticket #{$ticket->getKey()}."
         );
 
         if ($emisor === 'tecnico') {
@@ -76,8 +70,6 @@ class MensajeController extends Controller
             );
         }
 
-        return (new MensajeResource($mensaje->load('adjunto')))
-            ->response()
-            ->setStatusCode(201);
+        return Respuesta::exito(new MensajeResource($mensaje->load('adjunto')), 201);
     }
 }

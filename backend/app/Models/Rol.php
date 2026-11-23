@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nombre'])]
+#[Fillable(['nombre', 'descripcion'])]
 class Rol extends Model
 {
     public const CREATED_AT = 'fecha_creacion';
@@ -15,8 +15,10 @@ class Rol extends Model
 
     protected $table = 'rol';
 
+    protected $primaryKey = 'rol_id';
+
     public function usuarios(): HasMany
     {
-        return $this->hasMany(User::class, 'rol_id');
+        return $this->hasMany(Usuario::class, 'rol_id');
     }
 }

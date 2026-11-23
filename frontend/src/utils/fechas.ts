@@ -27,7 +27,11 @@ function aFecha(valor: string | Date): Date {
   return new Date(valor)
 }
 
-export function formatearFecha(valor: string | Date): string {
+export function formatearFecha(valor?: string | Date | null): string {
+  if (valor === null || valor === undefined || valor === '') {
+    return '—'
+  }
+
   const fecha = aFecha(valor)
   if (Number.isNaN(fecha.getTime())) {
     return '—'
@@ -38,7 +42,11 @@ export function formatearFecha(valor: string | Date): string {
   return `${dia} ${mes} ${fecha.getFullYear()}`
 }
 
-export function formatearFechaHora(valor: string | Date): string {
+export function formatearFechaHora(valor?: string | Date | null): string {
+  if (valor === null || valor === undefined || valor === '') {
+    return '—'
+  }
+
   const fecha = aFecha(valor)
   if (Number.isNaN(fecha.getTime())) {
     return '—'

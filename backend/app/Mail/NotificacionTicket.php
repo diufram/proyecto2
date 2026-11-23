@@ -20,7 +20,7 @@ class NotificacionTicket extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->notificacion->asunto);
+        return new Envelope(subject: $this->notificacion->titulo);
     }
 
     public function content(): Content

@@ -10,7 +10,7 @@ class MensajeResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'mensaje_id' => $this->getKey(),
             'emisor' => $this->emisor,
             'contenido' => $this->contenido,
             'fecha_creacion' => $this->fecha_creacion?->toIso8601String(),

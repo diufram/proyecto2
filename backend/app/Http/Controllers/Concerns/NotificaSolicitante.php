@@ -31,14 +31,14 @@ trait NotificaSolicitante
         ];
 
         $nombreEvento = $eventos[$evento] ?? $evento;
-        $asunto = "[Ticket #{$ticket->id}] {$nombreEvento}";
+        $titulo = "[Ticket #{$ticket->getKey()}] {$nombreEvento}";
         $enlace = rtrim((string) config('app.frontend_url'), '/')
-            ."/tickets/{$ticket->id}";
+            ."/tickets/{$ticket->getKey()}";
 
         $notificacion = Notificacion::create([
-            'ticket_id' => $ticket->id,
-            'asunto' => $asunto,
-            'cuerpo' => $this->cuerpoNotificacion(
+            'ticket_id' => $ticket->getKey(),
+            'titulo' => $titulo,
+            'contenido' => $this->cuerpoNotificacion(
                 $ticket,
                 $detalle,
                 $enlace
@@ -50,8 +50,8 @@ trait NotificaSolicitante
                 ->send(new NotificacionTicket($notificacion, $enlace));
         } catch (Throwable $error) {
             Log::error('No se pudo enviar la notificación del ticket.', [
-                'ticket_id' => $ticket->id,
-                'notificacion_id' => $notificacion->id,
+                'ticket_id' => $ticket->getKey(),
+                'notificacion_id' => $notificacion->getKey(),
                 'error' => $error->getMessage(),
             ]);
         }
@@ -65,8 +65,8 @@ trait NotificaSolicitante
         $lineas = [
             $detalle ?? "Tu ticket fue actualizado: {$ticket->estado}.",
             '',
-            "Ticket: #{$ticket->id}",
-            "Asunto: {$ticket->asunto}",
+            "Ticket: #{$ticket->getKey()}",
+            "Título: {$ticket->titulo}",
             "Estado: {$ticket->estado}",
             "Panel: {$enlace}",
             '',

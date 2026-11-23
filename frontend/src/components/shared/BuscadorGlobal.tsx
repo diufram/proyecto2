@@ -1,32 +1,64 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CircleHelp, Search, Ticket as TicketIcon } from 'lucide-react'
-import { buscarGlobal } from '@/utils/busqueda'
-import type { Usuario } from '@/types/usuario'
+import { buscarGlobal } from '@/api/busqueda'
+import type { ResultadosBusqueda } from '@/api/busqueda'
 import { Input } from '@/components/ui/input'
 
-interface BuscadorGlobalProps {
-  usuario: Usuario
-}
+const VACIO: ResultadosBusqueda = { tickets: [], faqs: [] }
 
-export function BuscadorGlobal({ usuario }: BuscadorGlobalProps) {
+export function BuscadorGlobal() {
   const navigate = useNavigate()
   const [consulta, setConsulta] = useState('')
+  const [resultados, setResultados] = useState<ResultadosBusqueda>(VACIO)
+  const [cargando, setCargando] = useState(false)
   const [abierto, setAbierto] = useState(false)
-  const resultados = useMemo(
-    () => buscarGlobal(consulta, usuario),
-    [consulta, usuario],
-  )
-  const hayConsulta = consulta.trim().length >= 3
+  const texto = consulta.trim()
+  const hayConsulta = texto.length >= 3
   const total = resultados.tickets.length + resultados.faqs.length
+
+  useEffect(() => {
+    if (!hayConsulta) {
+      setResultados(VACIO)
+      setCargando(false)
+      return
+    }
+
+    let activo = true
+    setCargando(true)
+
+    const temporizador = setTimeout(() => {
+      buscarGlobal(texto)
+        .then((datos) => {
+          if (activo) {
+            setResultados(datos)
+          }
+        })
+        .catch(() => {
+          if (activo) {
+            setResultados(VACIO)
+          }
+        })
+        .finally(() => {
+          if (activo) {
+            setCargando(false)
+          }
+        })
+    }, 250)
+
+    return () => {
+      activo = false
+      clearTimeout(temporizador)
+    }
+  }, [texto, hayConsulta])
 
   const irAResultados = () => {
     if (!hayConsulta) {
       return
     }
 
-    navigate(`/buscar?q=${encodeURIComponent(consulta.trim())}`)
+    navigate(`/buscar?q=${encodeURIComponent(texto)}`)
     setAbierto(false)
   }
 
@@ -40,6 +72,7 @@ export function BuscadorGlobal({ usuario }: BuscadorGlobalProps) {
   const limpiar = () => {
     setAbierto(false)
     setConsulta('')
+    setResultados(VACIO)
   }
 
   return (
@@ -67,7 +100,11 @@ export function BuscadorGlobal({ usuario }: BuscadorGlobalProps) {
 
       {abierto && hayConsulta && (
         <div className="absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md">
-          {total === 0 ? (
+          {cargando ? (
+            <p className="px-3 py-3 text-sm text-muted-foreground">
+              Buscando…
+            </p>
+          ) : total === 0 ? (
             <p className="px-3 py-3 text-sm text-muted-foreground">
               Sin resultados.
             </p>
@@ -76,8 +113,8 @@ export function BuscadorGlobal({ usuario }: BuscadorGlobalProps) {
               <div className="max-h-80 overflow-y-auto py-1">
                 {resultados.tickets.slice(0, 4).map((ticket) => (
                   <Link
-                    key={`ticket-${ticket.id}`}
-                    to={`/tickets/${ticket.id}`}
+                    key={`ticket-${ticket.ticket_id}`}
+                    to={`/tickets/${ticket.ticket_id}`}
                     onMouseDown={(evento) => evento.preventDefault()}
                     onClick={limpiar}
                     className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted"
@@ -85,7 +122,7 @@ export function BuscadorGlobal({ usuario }: BuscadorGlobalProps) {
                     <TicketIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">
-                        {ticket.asunto}
+                        {ticket.titulo}
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
                         Ticket · {ticket.categoria}
@@ -96,7 +133,7 @@ export function BuscadorGlobal({ usuario }: BuscadorGlobalProps) {
 
                 {resultados.faqs.slice(0, 4).map((faq) => (
                   <button
-                    key={`faq-${faq.id}`}
+                    key={`faq-${faq.faq_id}`}
                     type="button"
                     onMouseDown={(evento) => evento.preventDefault()}
                     onClick={() => {

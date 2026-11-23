@@ -7,7 +7,7 @@ use App\Models\Conversacion;
 use App\Models\Faq;
 use App\Models\Rol;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Models\Usuario;
 use Carbon\Carbon;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,11 +17,11 @@ class Cu08ReportesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $director;
+    private Usuario $director;
 
-    private User $tecnico;
+    private Usuario $tecnico;
 
-    private User $docente;
+    private Usuario $docente;
 
     private Categoria $categoriaUno;
 
@@ -74,10 +74,11 @@ class Cu08ReportesTest extends TestCase
         parent::tearDown();
     }
 
-    private function crearUsuario(string $rol, ?string $correo = null): User
+    private function crearUsuario(string $rol, ?string $correo = null): Usuario
     {
-        return User::create([
-            'rol_id' => Rol::where('nombre', $rol)->value('id'),
+        return Usuario::create([
+            'ci' => fake()->unique()->numberBetween(100000000, 999999999),
+            'rol_id' => Rol::where('nombre', $rol)->value('rol_id'),
             'nombre' => $rol,
             'apellido' => 'Prueba',
             'correo' => $correo ?? mb_strtolower($rol).'@tecnoweb.org.bo',
@@ -90,21 +91,21 @@ class Cu08ReportesTest extends TestCase
         Carbon $fecha,
         string $estado = 'nuevo',
         ?Categoria $categoria = null,
-        ?User $tecnico = null,
+        ?Usuario $tecnico = null,
     ): Ticket {
         static $numero = 0;
         $numero++;
 
         $conversacion = Conversacion::create([
-            'token' => "ticket-conv-{$numero}",
+            'token_hash' => hash('sha256', "ticket-conv-{$numero}"),
             'estado' => 'abierta',
         ]);
 
         $ticket = Ticket::create([
-            'conversacion_id' => $conversacion->id,
-            'solicitante_id' => $this->docente->id,
-            'categoria_id' => ($categoria ?? $this->categoriaUno)->id,
-            'asunto' => 'Ticket de prueba',
+            'conversacion_id' => $conversacion->getKey(),
+            'solicitante_ci' => $this->docente->getKey(),
+            'categoria_id' => ($categoria ?? $this->categoriaUno)->getKey(),
+            'titulo' => 'Ticket de prueba',
             'descripcion' => 'Descripción de prueba para el reporte.',
             'estado' => $estado,
             'fecha_resuelto' => $estado === 'resuelto'
@@ -115,9 +116,9 @@ class Cu08ReportesTest extends TestCase
         $ticket->forceFill(['fecha_creacion' => $fecha])->save();
 
         if ($tecnico) {
-            $ticket->asignaciones()->create([
-                'usuario_id' => $tecnico->id,
-                'estado' => 'activa',
+            $ticket->update([
+                'tecnico_ci' => $tecnico->getKey(),
+                'fecha_asignacion' => now(),
             ]);
         }
 
@@ -133,8 +134,8 @@ class Cu08ReportesTest extends TestCase
         $numero++;
 
         $conversacion = Conversacion::create([
-            'token' => "bot-conv-{$numero}",
-            'faq_id' => $faq?->id,
+            'token_hash' => hash('sha256', "bot-conv-{$numero}"),
+            'faq_id' => $faq?->getKey(),
             'estado' => $estado,
         ]);
 
@@ -160,18 +161,18 @@ class Cu08ReportesTest extends TestCase
         $respuesta = $this->actingAs($this->director)
             ->getJson('/api/reportes/tickets')
             ->assertOk()
-            ->assertJsonPath('periodo.desde', '2026-10-22')
-            ->assertJsonPath('periodo.hasta', '2026-11-21')
-            ->assertJsonPath('total', 2)
-            ->assertJsonPath('por_estado.nuevo', 1)
-            ->assertJsonPath('por_estado.resuelto', 1)
-            ->assertJsonPath('por_estado.cerrado', 0)
-            ->assertJsonCount(2, 'por_categoria')
-            ->assertJsonCount(1, 'por_tecnico')
-            ->assertJsonPath('por_tecnico.0.tecnico', 'Técnico Prueba')
-            ->assertJsonPath('por_tecnico.0.total', 1);
+            ->assertJsonPath('data.periodo.desde', '2026-10-22')
+            ->assertJsonPath('data.periodo.hasta', '2026-11-21')
+            ->assertJsonPath('data.total', 2)
+            ->assertJsonPath('data.por_estado.nuevo', 1)
+            ->assertJsonPath('data.por_estado.resuelto', 1)
+            ->assertJsonPath('data.por_estado.cerrado', 0)
+            ->assertJsonCount(2, 'data.por_categoria')
+            ->assertJsonCount(1, 'data.por_tecnico')
+            ->assertJsonPath('data.por_tecnico.0.tecnico', 'Técnico Prueba')
+            ->assertJsonPath('data.por_tecnico.0.total', 1);
 
-        $respuesta->assertJsonPath('por_categoria.0.total', 1);
+        $respuesta->assertJsonPath('data.por_categoria.0.total', 1);
     }
 
     public function test_reporte_tickets_filtra_por_rango(): void
@@ -182,9 +183,9 @@ class Cu08ReportesTest extends TestCase
         $this->actingAs($this->director)
             ->getJson('/api/reportes/tickets?desde=2026-11-01&hasta=2026-11-10')
             ->assertOk()
-            ->assertJsonPath('periodo.desde', '2026-11-01')
-            ->assertJsonPath('periodo.hasta', '2026-11-10')
-            ->assertJsonPath('total', 1);
+            ->assertJsonPath('data.periodo.desde', '2026-11-01')
+            ->assertJsonPath('data.periodo.hasta', '2026-11-10')
+            ->assertJsonPath('data.total', 1);
     }
 
     public function test_reporte_tickets_rechaza_fechas_incompletas_o_invalidas(): void
@@ -232,16 +233,16 @@ class Cu08ReportesTest extends TestCase
         $this->actingAs($this->director)
             ->getJson('/api/reportes/bot')
             ->assertOk()
-            ->assertJsonPath('periodo.desde', '2026-10-22')
-            ->assertJsonPath('periodo.hasta', '2026-11-21')
-            ->assertJsonPath('total', 4)
-            ->assertJsonPath('resueltas', 2)
-            ->assertJsonPath('escaladas', 1)
-            ->assertJsonPath('abiertas', 1)
-            ->assertJsonCount(2, 'faq_mas_usadas')
-            ->assertJsonPath('faq_mas_usadas.0.faq', '¿Cómo accedo a Moodle?')
-            ->assertJsonPath('faq_mas_usadas.0.total', 2)
-            ->assertJsonPath('faq_mas_usadas.1.total', 1);
+            ->assertJsonPath('data.periodo.desde', '2026-10-22')
+            ->assertJsonPath('data.periodo.hasta', '2026-11-21')
+            ->assertJsonPath('data.total', 4)
+            ->assertJsonPath('data.resueltas', 2)
+            ->assertJsonPath('data.escaladas', 1)
+            ->assertJsonPath('data.abiertas', 1)
+            ->assertJsonCount(2, 'data.faq_mas_usadas')
+            ->assertJsonPath('data.faq_mas_usadas.0.faq', '¿Cómo accedo a Moodle?')
+            ->assertJsonPath('data.faq_mas_usadas.0.total', 2)
+            ->assertJsonPath('data.faq_mas_usadas.1.total', 1);
     }
 
     public function test_reporte_bot_filtra_por_rango(): void
@@ -260,9 +261,9 @@ class Cu08ReportesTest extends TestCase
         $this->actingAs($this->director)
             ->getJson('/api/reportes/bot?desde=2026-11-01&hasta=2026-11-10')
             ->assertOk()
-            ->assertJsonPath('total', 1)
-            ->assertJsonPath('resueltas', 1)
-            ->assertJsonCount(1, 'faq_mas_usadas');
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.resueltas', 1)
+            ->assertJsonCount(1, 'data.faq_mas_usadas');
     }
 
     public function test_reportes_sin_datos_devuelven_ceros(): void
@@ -270,20 +271,20 @@ class Cu08ReportesTest extends TestCase
         $this->actingAs($this->director)
             ->getJson('/api/reportes/tickets')
             ->assertOk()
-            ->assertJsonPath('total', 0)
-            ->assertJsonCount(0, 'por_categoria')
-            ->assertJsonCount(0, 'por_tecnico')
-            ->assertJsonPath('por_estado.nuevo', 0)
-            ->assertJsonPath('por_estado.cerrado', 0);
+            ->assertJsonPath('data.total', 0)
+            ->assertJsonCount(0, 'data.por_categoria')
+            ->assertJsonCount(0, 'data.por_tecnico')
+            ->assertJsonPath('data.por_estado.nuevo', 0)
+            ->assertJsonPath('data.por_estado.cerrado', 0);
 
         $this->actingAs($this->director)
             ->getJson('/api/reportes/bot')
             ->assertOk()
-            ->assertJsonPath('total', 0)
-            ->assertJsonPath('resueltas', 0)
-            ->assertJsonPath('escaladas', 0)
-            ->assertJsonPath('abiertas', 0)
-            ->assertJsonCount(0, 'faq_mas_usadas');
+            ->assertJsonPath('data.total', 0)
+            ->assertJsonPath('data.resueltas', 0)
+            ->assertJsonPath('data.escaladas', 0)
+            ->assertJsonPath('data.abiertas', 0)
+            ->assertJsonCount(0, 'data.faq_mas_usadas');
     }
 
     public function test_solo_el_director_accede_a_los_reportes(): void

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { obtenerReporteBot, obtenerReporteTickets } from '@/api/reportes'
 import type { ReporteBot, ReporteTickets } from '@/types/reporte'
-import { useUsuarioActual } from '@/stores/authStore'
+import { useUsuarioActual } from '@/stores/sesionStore'
 import { mensajeDeError } from '@/utils/errores'
 import type { EstadoTicket } from '@/types/ticket'
 import { formatearFecha } from '@/utils/fechas'
@@ -41,7 +41,7 @@ import {
 
 export function ReportesPage() {
   const usuario = useUsuarioActual()
-  const esDirector = usuario.rol === 'Director'
+  const esDirector = usuario.rol.nombre === 'Director'
   const [tickets, setTickets] = useState<ReporteTickets | null>(null)
   const [bot, setBot] = useState<ReporteBot | null>(null)
   const [cargando, setCargando] = useState(esDirector)

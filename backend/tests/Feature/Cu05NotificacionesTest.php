@@ -3,13 +3,12 @@
 namespace Tests\Feature;
 
 use App\Mail\NotificacionTicket;
-use App\Models\Asignacion;
 use App\Models\Categoria;
 use App\Models\Conversacion;
 use App\Models\Notificacion;
 use App\Models\Rol;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Models\Usuario;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -21,11 +20,11 @@ class Cu05NotificacionesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $director;
+    private Usuario $director;
 
-    private User $tecnico;
+    private Usuario $tecnico;
 
-    private User $docente;
+    private Usuario $docente;
 
     private Categoria $categoria;
 
@@ -49,15 +48,16 @@ class Cu05NotificacionesTest extends TestCase
         ]);
 
         $this->conversacion = Conversacion::create([
-            'token' => 'token-demo',
+            'token_hash' => hash('sha256', 'token-demo'),
             'estado' => 'abierta',
         ]);
     }
 
-    private function crearUsuario(string $rol, ?string $correo = null): User
+    private function crearUsuario(string $rol, ?string $correo = null): Usuario
     {
-        return User::create([
-            'rol_id' => Rol::where('nombre', $rol)->value('id'),
+        return Usuario::create([
+            'ci' => fake()->unique()->numberBetween(100000000, 999999999),
+            'rol_id' => Rol::where('nombre', $rol)->value('rol_id'),
             'nombre' => $rol,
             'apellido' => 'Prueba',
             'correo' => $correo ?? mb_strtolower($rol).'@tecnoweb.org.bo',
@@ -66,7 +66,7 @@ class Cu05NotificacionesTest extends TestCase
         ]);
     }
 
-    private function como(User $usuario): static
+    private function como(Usuario $usuario): static
     {
         $this->flushSession();
         $this->app['auth']->forgetGuards();
@@ -77,21 +77,24 @@ class Cu05NotificacionesTest extends TestCase
     private function crearTicket(string $estado = 'nuevo'): Ticket
     {
         return Ticket::create([
-            'conversacion_id' => $this->conversacion->id,
-            'solicitante_id' => $this->docente->id,
-            'categoria_id' => $this->categoria->id,
-            'asunto' => 'No puedo entrar a Moodle',
+            'conversacion_id' => $this->conversacion->getKey(),
+            'solicitante_ci' => $this->docente->getKey(),
+            'categoria_id' => $this->categoria->getKey(),
+            'titulo' => 'No puedo entrar a Moodle',
             'descripcion' => 'Desde ayer el sistema me rechaza la contraseña.',
             'estado' => $estado,
         ]);
     }
 
-    private function asignar(Ticket $ticket): Asignacion
+    private function asignar(Ticket $ticket): Ticket
     {
-        return $ticket->asignaciones()->create([
-            'usuario_id' => $this->tecnico->id,
-            'estado' => 'activa',
+        $ticket->update([
+            'tecnico_ci' => $this->tecnico->getKey(),
+            'fecha_asignacion' => now(),
+            'estado' => 'asignado',
         ]);
+
+        return $ticket->refresh();
     }
 
     public function test_crear_ticket_registra_notificacion_y_envia_correo(): void
@@ -99,26 +102,26 @@ class Cu05NotificacionesTest extends TestCase
         Mail::fake();
 
         $this->como($this->docente)->postJson('/api/tickets', [
-            'conversacion_id' => $this->conversacion->id,
+            'conversacion_id' => $this->conversacion->getKey(),
             'token' => 'token-demo',
-            'categoria_id' => $this->categoria->id,
-            'asunto' => 'No puedo entrar a Moodle',
+            'categoria_id' => $this->categoria->getKey(),
+            'titulo' => 'No puedo entrar a Moodle',
             'descripcion' => 'Desde ayer el sistema me rechaza la contraseña.',
         ])->assertCreated();
 
         $ticket = Ticket::firstOrFail();
 
         $this->assertDatabaseHas('notificacion', [
-            'ticket_id' => $ticket->id,
-            'asunto' => "[Ticket #{$ticket->id}] Ticket recibido",
+            'ticket_id' => $ticket->getKey(),
+            'titulo' => "[Ticket #{$ticket->getKey()}] Ticket recibido",
         ]);
 
         Mail::assertSent(
             NotificacionTicket::class,
             fn (NotificacionTicket $correo) => $correo->hasTo(
                 $this->docente->correo
-            ) && $correo->notificacion->asunto
-                === "[Ticket #{$ticket->id}] Ticket recibido"
+            ) && $correo->notificacion->titulo
+                === "[Ticket #{$ticket->getKey()}] Ticket recibido"
         );
         Mail::assertNotSent(
             NotificacionTicket::class,
@@ -134,19 +137,19 @@ class Cu05NotificacionesTest extends TestCase
         $ticket = $this->crearTicket();
 
         $this->como($this->director)
-            ->patchJson("/api/tickets/{$ticket->id}/asignar", [
-                'tecnico_id' => $this->tecnico->id,
+            ->patchJson("/api/tickets/{$ticket->getKey()}/asignar", [
+                'tecnico_ci' => $this->tecnico->getKey(),
             ])
             ->assertOk();
 
         $notificacion = Notificacion::firstOrFail();
         $this->assertSame(
-            "[Ticket #{$ticket->id}] Ticket asignado",
-            $notificacion->asunto
+            "[Ticket #{$ticket->getKey()}] Ticket asignado",
+            $notificacion->titulo
         );
         $this->assertStringContainsString(
             'Técnico Prueba',
-            $notificacion->cuerpo
+            $notificacion->contenido
         );
 
         Mail::assertSent(
@@ -164,19 +167,19 @@ class Cu05NotificacionesTest extends TestCase
         $this->asignar($ticket);
 
         $this->como($this->tecnico)
-            ->postJson("/api/tickets/{$ticket->id}/mensajes", [
+            ->postJson("/api/tickets/{$ticket->getKey()}/mensajes", [
                 'contenido' => 'Estamos revisando tu acceso.',
             ])
             ->assertCreated();
 
         $notificacion = Notificacion::firstOrFail();
         $this->assertSame(
-            "[Ticket #{$ticket->id}] Nueva respuesta del soporte",
-            $notificacion->asunto
+            "[Ticket #{$ticket->getKey()}] Nueva respuesta del soporte",
+            $notificacion->titulo
         );
         $this->assertStringContainsString(
             'Estamos revisando tu acceso.',
-            $notificacion->cuerpo
+            $notificacion->contenido
         );
 
         Mail::assertSent(
@@ -194,7 +197,7 @@ class Cu05NotificacionesTest extends TestCase
         $this->asignar($ticket);
 
         $this->como($this->docente)
-            ->postJson("/api/tickets/{$ticket->id}/mensajes", [
+            ->postJson("/api/tickets/{$ticket->getKey()}/mensajes", [
                 'contenido' => 'Sigue igual, gracias.',
             ])
             ->assertCreated();
@@ -210,17 +213,17 @@ class Cu05NotificacionesTest extends TestCase
         $this->asignar($ticket);
 
         $this->como($this->tecnico)
-            ->patchJson("/api/tickets/{$ticket->id}/resolver")
+            ->patchJson("/api/tickets/{$ticket->getKey()}/resolver")
             ->assertOk();
 
         $notificacion = Notificacion::firstOrFail();
         $this->assertSame(
-            "[Ticket #{$ticket->id}] Ticket resuelto",
-            $notificacion->asunto
+            "[Ticket #{$ticket->getKey()}] Ticket resuelto",
+            $notificacion->titulo
         );
         $this->assertStringContainsString(
-            "Estado: resuelto",
-            $notificacion->cuerpo
+            'Estado: resuelto',
+            $notificacion->contenido
         );
 
         Mail::assertSent(
@@ -239,10 +242,10 @@ class Cu05NotificacionesTest extends TestCase
         );
 
         $this->como($this->docente)->postJson('/api/tickets', [
-            'conversacion_id' => $this->conversacion->id,
+            'conversacion_id' => $this->conversacion->getKey(),
             'token' => 'token-demo',
-            'categoria_id' => $this->categoria->id,
-            'asunto' => 'No puedo entrar a Moodle',
+            'categoria_id' => $this->categoria->getKey(),
+            'titulo' => 'No puedo entrar a Moodle',
             'descripcion' => 'Desde ayer el sistema me rechaza la contraseña.',
         ])->assertCreated();
 
@@ -258,8 +261,8 @@ class Cu05NotificacionesTest extends TestCase
         $this->docente->update(['activo' => false]);
 
         $this->como($this->director)
-            ->patchJson("/api/tickets/{$ticket->id}/asignar", [
-                'tecnico_id' => $this->tecnico->id,
+            ->patchJson("/api/tickets/{$ticket->getKey()}/asignar", [
+                'tecnico_ci' => $this->tecnico->getKey(),
             ])
             ->assertOk();
 
@@ -271,20 +274,20 @@ class Cu05NotificacionesTest extends TestCase
     {
         $ticket = $this->crearTicket();
         $notificacion = Notificacion::create([
-            'ticket_id' => $ticket->id,
-            'asunto' => "[Ticket #{$ticket->id}] Ticket recibido",
-            'cuerpo' => "Tu ticket fue recibido.\n\nTicket: #{$ticket->id}\n\nCorreo informativo, no responder.",
+            'ticket_id' => $ticket->getKey(),
+            'titulo' => "[Ticket #{$ticket->getKey()}] Ticket recibido",
+            'contenido' => "Tu ticket fue recibido.\n\nTicket: #{$ticket->getKey()}\n\nCorreo informativo, no responder.",
         ]);
 
         $html = (new NotificacionTicket(
             $notificacion,
-            "http://127.0.0.1:5173/tickets/{$ticket->id}"
+            "http://127.0.0.1:5173/tickets/{$ticket->getKey()}"
         ))->render();
 
-        $this->assertStringContainsString($notificacion->asunto, $html);
+        $this->assertStringContainsString($notificacion->titulo, $html);
         $this->assertStringContainsString('Tu ticket fue recibido.', $html);
         $this->assertStringContainsString(
-            "http://127.0.0.1:5173/tickets/{$ticket->id}",
+            "http://127.0.0.1:5173/tickets/{$ticket->getKey()}",
             $html
         );
     }
@@ -293,22 +296,25 @@ class Cu05NotificacionesTest extends TestCase
     {
         $ticket = $this->crearTicket();
         Notificacion::create([
-            'ticket_id' => $ticket->id,
-            'asunto' => "[Ticket #{$ticket->id}] Ticket recibido",
-            'cuerpo' => 'Primera notificación.',
+            'ticket_id' => $ticket->getKey(),
+            'titulo' => "[Ticket #{$ticket->getKey()}] Ticket recibido",
+            'contenido' => 'Primera notificación.',
         ]);
         Notificacion::create([
-            'ticket_id' => $ticket->id,
-            'asunto' => "[Ticket #{$ticket->id}] Ticket asignado",
-            'cuerpo' => 'Segunda notificación.',
+            'ticket_id' => $ticket->getKey(),
+            'titulo' => "[Ticket #{$ticket->getKey()}] Ticket asignado",
+            'contenido' => 'Segunda notificación.',
         ]);
 
         $this->como($this->director)
             ->getJson('/api/notificaciones')
             ->assertOk()
-            ->assertJsonCount(2)
+            ->assertJsonCount(2, 'data')
             ->assertJsonStructure([
-                '*' => ['id', 'ticket_id', 'asunto', 'cuerpo', 'fecha_creacion'],
+                'status',
+                'data' => [
+                    '*' => ['notificacion_id', 'ticket_id', 'titulo', 'contenido', 'fecha_creacion'],
+                ],
             ]);
     }
 

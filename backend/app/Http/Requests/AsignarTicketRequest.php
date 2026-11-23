@@ -14,7 +14,7 @@ class AsignarTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tecnico_id' => ['required', 'integer'],
+            'tecnico_ci' => ['required', 'integer', 'digits_between:1,9'],
         ];
     }
 }

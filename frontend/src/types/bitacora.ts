@@ -1,15 +1,10 @@
-export type AccionBitacora = 'login' | 'logout' | 'acceso' | 'accion'
-
-export type ResultadoBitacora = 'exito' | 'fallo'
+export type AccionBitacora = 'login'
 
 export interface RegistroBitacora {
-  id: number
+  bitacora_id: number
+  usuario_ci: number
   usuario: string | null
-  correo: string | null
   accion: AccionBitacora
-  recurso: string
   ip: string
-  resultado: ResultadoBitacora
-  detalle: string
-  fecha_creacion: string
+  fecha_creacion: string | null
 }

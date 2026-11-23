@@ -10,7 +10,7 @@ import { listarConversaciones } from '@/api/conversaciones'
 import type { Conversacion } from '@/types/conversacion'
 import { mensajeDeError } from '@/utils/errores'
 import { formatearFecha } from '@/utils/fechas'
-import { useUsuarioActual } from '@/stores/authStore'
+import { useUsuarioActual } from '@/stores/sesionStore'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EstadoConversacionBadge } from '@/components/shared/EstadoConversacionBadge'
@@ -31,7 +31,7 @@ export function ConversacionesPage() {
   const navigate = useNavigate()
   const usuario = useUsuarioActual()
   const puedeAuditar =
-    usuario.rol === 'Director' || usuario.rol === 'Técnico'
+    usuario.rol.nombre === 'Director' || usuario.rol.nombre === 'Técnico'
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([])
   const [cargando, setCargando] = useState(puedeAuditar)
   const [error, setError] = useState('')
@@ -72,7 +72,7 @@ export function ConversacionesPage() {
       <PageHeader
         titulo="Conversaciones"
         descripcion={
-          usuario.rol === 'Director'
+          usuario.rol.nombre === 'Director'
             ? 'Todas las conversaciones del bot.'
             : 'Conversaciones de los tickets que atiendes.'
         }
@@ -117,13 +117,13 @@ export function ConversacionesPage() {
               </TableHeader>
               <TableBody>
                 {conversaciones.map((conversacion) => (
-                  <TableRow key={conversacion.id}>
+                  <TableRow key={conversacion.conversacion_id}>
                     <TableCell className="max-w-sm">
                       <div className="flex items-center gap-3">
                         <IconoRecurso icono={MessageSquare} />
                         <div className="flex min-w-0 flex-col">
                           <span className="font-medium">
-                            Conversación #{conversacion.id}
+                            Conversación #{conversacion.conversacion_id}
                           </span>
                           <span className="line-clamp-1 text-xs text-muted-foreground">
                             {conversacion.primer_mensaje ?? 'Sin mensajes'}
@@ -151,7 +151,7 @@ export function ConversacionesPage() {
                           size="icon"
                           aria-label="Ver conversación"
                           onClick={() =>
-                            navigate(`/conversaciones/${conversacion.id}`)
+                            navigate(`/conversaciones/${conversacion.conversacion_id}`)
                           }
                         >
                           <Eye className="size-4" />

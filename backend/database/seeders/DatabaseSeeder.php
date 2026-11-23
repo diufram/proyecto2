@@ -20,7 +20,8 @@ class DatabaseSeeder extends Seeder
             CategoriaSeeder::class,
             FaqSeeder::class,
             ConversacionSeeder::class,
-            PreferenciaUsuarioSeeder::class,
+            TicketSeeder::class,
+            ConfiguracionSeeder::class,
         ]);
     }
 }

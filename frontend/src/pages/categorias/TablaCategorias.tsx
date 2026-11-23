@@ -38,7 +38,7 @@ export function TablaCategorias({
       </TableHeader>
       <TableBody>
         {categorias.map((categoria) => (
-          <TableRow key={categoria.id}>
+          <TableRow key={categoria.categoria_id}>
             <TableCell>
               <div className="flex items-center gap-3">
                 <IconoRecurso icono={Tags} />

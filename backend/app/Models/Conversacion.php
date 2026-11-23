@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['token', 'faq_id', 'estado'])]
+#[Fillable(['token_hash', 'faq_id', 'estado'])]
 class Conversacion extends Model
 {
     public const CREATED_AT = 'fecha_creacion';
@@ -17,23 +17,25 @@ class Conversacion extends Model
 
     protected $table = 'conversacion';
 
+    protected $primaryKey = 'conversacion_id';
+
     public function faq(): BelongsTo
     {
-        return $this->belongsTo(Faq::class);
+        return $this->belongsTo(Faq::class, 'faq_id');
     }
 
     public function mensajes(): HasMany
     {
-        return $this->hasMany(Mensaje::class)->orderBy('id');
+        return $this->hasMany(Mensaje::class, 'conversacion_id')->orderBy('mensaje_id');
     }
 
     public function primerMensaje(): HasOne
     {
-        return $this->hasOne(Mensaje::class)->oldestOfMany();
+        return $this->hasOne(Mensaje::class, 'conversacion_id')->oldestOfMany('mensaje_id');
     }
 
     public function ticket(): HasOne
     {
-        return $this->hasOne(Ticket::class);
+        return $this->hasOne(Ticket::class, 'conversacion_id');
     }
 }

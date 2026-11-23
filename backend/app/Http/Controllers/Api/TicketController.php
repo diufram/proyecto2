@@ -2,94 +2,72 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\AlcanceTickets;
 use App\Http\Controllers\Concerns\AutorizaTickets;
 use App\Http\Controllers\Concerns\NotificaSolicitante;
-use App\Http\Controllers\Concerns\RegistraBitacora;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AsignarTicketRequest;
-use App\Http\Requests\StoreTicketRequest;
+use App\Http\Requests\CrearTicketRequest;
 use App\Http\Resources\TicketResource;
+use App\Http\Responses\Respuesta;
 use App\Models\Conversacion;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Models\Usuario;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class TicketController extends Controller
 {
-    use AutorizaTickets, NotificaSolicitante, RegistraBitacora;
+    use AlcanceTickets, AutorizaTickets, NotificaSolicitante;
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function listar(Request $request): JsonResponse
     {
         $usuario = $request->user();
-        $consulta = Ticket::with([
-            'categoria',
-            'solicitante',
-            'asignacionActiva.usuario',
-        ]);
+        $consulta = Ticket::with(['categoria', 'solicitante', 'tecnico']);
+        $consulta = $this->ticketsVisibles($consulta, $usuario);
 
-        if ($usuario->rol?->nombre === 'Técnico') {
-            $consulta->whereHas(
-                'asignacionActiva',
-                fn ($relacion) => $relacion->where('usuario_id', $usuario->id)
-            );
-        } elseif ($usuario->rol?->nombre !== 'Director') {
-            $consulta->where('solicitante_id', $usuario->id);
-        }
-
-        return TicketResource::collection(
-            $consulta->orderByDesc('fecha_creacion')->orderByDesc('id')->get()
-        );
+        return Respuesta::exito(TicketResource::collection(
+            $consulta->orderByDesc('fecha_creacion')->orderByDesc('ticket_id')->get()
+        ));
     }
 
-    public function show(Request $request, Ticket $ticket): TicketResource|JsonResponse
+    public function ver(Request $request, Ticket $ticket): JsonResponse
     {
         if (! $this->puedeVer($request->user(), $ticket)) {
-            return response()->json([
-                'message' => 'No tienes permiso sobre este ticket.',
-            ], 403);
+            return Respuesta::fallo('No tienes permiso sobre este ticket.', 403);
         }
 
-        return new TicketResource($ticket->load($this->relacionesDetalle()));
+        return Respuesta::exito(new TicketResource($ticket->load($this->relacionesDetalle())));
     }
 
-    public function store(StoreTicketRequest $request): JsonResponse
+    public function crear(CrearTicketRequest $request): JsonResponse
     {
         $datos = $request->validated();
         $conversacion = Conversacion::find($datos['conversacion_id']);
 
         if (! $conversacion) {
-            return response()->json([
-                'message' => 'Conversación no encontrada.',
-            ], 404);
+            return Respuesta::fallo('Conversación no encontrada.', 404);
         }
 
-        if (! hash_equals($conversacion->token, $datos['token'])) {
-            return response()->json([
-                'message' => 'No autorizado para esta conversación.',
-            ], 403);
+        if (! hash_equals($conversacion->token_hash, hash('sha256', $datos['token']))) {
+            return Respuesta::fallo('No autorizado para esta conversación.', 403);
         }
 
         if ($conversacion->estado !== 'abierta') {
-            return response()->json([
-                'message' => 'La conversación ya fue escalada o resuelta.',
-            ], 422);
+            return Respuesta::fallo('La conversación ya fue escalada o resuelta.', 422);
         }
 
-        if (Ticket::where('conversacion_id', $conversacion->id)->exists()) {
-            return response()->json([
-                'message' => 'La conversación ya tiene un ticket.',
-            ], 422);
+        if (Ticket::where('conversacion_id', $conversacion->getKey())->exists()) {
+            return Respuesta::fallo('La conversación ya tiene un ticket.', 422);
         }
 
         $ticket = DB::transaction(function () use ($datos, $conversacion, $request) {
             $ticket = Ticket::create([
-                'conversacion_id' => $conversacion->id,
-                'solicitante_id' => $request->user()->id,
+                'conversacion_id' => $conversacion->getKey(),
+                'solicitante_ci' => $request->user()->getKey(),
                 'categoria_id' => $datos['categoria_id'],
-                'asunto' => $datos['asunto'],
+                'titulo' => $datos['titulo'],
                 'descripcion' => $datos['descripcion'],
                 'estado' => 'nuevo',
             ]);
@@ -99,69 +77,44 @@ class TicketController extends Controller
             return $ticket;
         });
 
-        $this->registrarBitacora(
-            $request,
-            $request->user(),
-            'crear',
-            'exito',
-            "Ticket creado: #{$ticket->id}."
-        );
-
         $this->notificarSolicitante(
             $ticket,
             'creado',
             'Tu ticket fue recibido y será atendido por el equipo de soporte.'
         );
 
-        return (new TicketResource(
+        return Respuesta::exito(new TicketResource(
             $ticket->load($this->relacionesDetalle(false))
-        ))->response()->setStatusCode(201);
+        ), 201);
     }
 
     public function asignar(
         AsignarTicketRequest $request,
         Ticket $ticket
     ): JsonResponse {
-        if (in_array($ticket->estado, ['resuelto', 'cerrado'], true)) {
-            return response()->json([
-                'message' => 'El ticket ya no se puede asignar.',
-            ], 422);
+        if ($ticket->tecnico_ci !== null) {
+            return Respuesta::fallo('El ticket ya tiene un técnico asignado.', 422);
         }
 
-        $tecnico = User::with('rol')->find($request->validated()['tecnico_id']);
+        if (in_array($ticket->estado, ['resuelto', 'cerrado'], true)) {
+            return Respuesta::fallo('El ticket ya no se puede asignar.', 422);
+        }
+
+        $tecnico = Usuario::with('rol')->find($request->validated()['tecnico_ci']);
 
         if (! $tecnico) {
-            return response()->json([
-                'message' => 'Técnico no encontrado.',
-            ], 404);
+            return Respuesta::fallo('Técnico no encontrado.', 404);
         }
 
         if (! $tecnico->activo || $tecnico->rol?->nombre !== 'Técnico') {
-            return response()->json([
-                'message' => 'El técnico seleccionado no es válido.',
-            ], 422);
+            return Respuesta::fallo('El técnico seleccionado no es válido.', 422);
         }
 
-        DB::transaction(function () use ($ticket, $tecnico) {
-            $ticket->asignaciones()
-                ->where('estado', 'activa')
-                ->update(['estado' => 'reasignada']);
-
-            $ticket->asignaciones()->create([
-                'usuario_id' => $tecnico->id,
-                'estado' => 'activa',
-            ]);
-
-            $ticket->update(['estado' => 'asignado']);
-        });
-
-        $this->registrarBitacora(
-            $request,
-            $request->user(),
-            'asignar',
-            'exito',
-            "Ticket #{$ticket->id} asignado a {$tecnico->correo}."
-        );
+        $ticket->update([
+            'tecnico_ci' => $tecnico->getKey(),
+            'fecha_asignacion' => now(),
+            'estado' => 'asignado',
+        ]);
 
         $this->notificarSolicitante(
             $ticket,
@@ -169,22 +122,17 @@ class TicketController extends Controller
             "Tu ticket fue asignado al técnico {$tecnico->nombre} {$tecnico->apellido}."
         );
 
-        return (new TicketResource($ticket->load($this->relacionesDetalle())))
-            ->response();
+        return Respuesta::exito(new TicketResource($ticket->load($this->relacionesDetalle())));
     }
 
     public function resolver(Request $request, Ticket $ticket): JsonResponse
     {
         if (! $this->esTecnicoAsignado($request->user(), $ticket)) {
-            return response()->json([
-                'message' => 'No tienes permiso sobre este ticket.',
-            ], 403);
+            return Respuesta::fallo('No tienes permiso sobre este ticket.', 403);
         }
 
         if (! in_array($ticket->estado, ['asignado', 'en_proceso', 'pendiente'], true)) {
-            return response()->json([
-                'message' => 'El ticket ya fue resuelto o cerrado.',
-            ], 422);
+            return Respuesta::fallo('El ticket ya fue resuelto o cerrado.', 422);
         }
 
         $ticket->update([
@@ -192,50 +140,28 @@ class TicketController extends Controller
             'fecha_resuelto' => now(),
         ]);
 
-        $this->registrarBitacora(
-            $request,
-            $request->user(),
-            'resolver',
-            'exito',
-            "Ticket #{$ticket->id} resuelto."
-        );
-
         $this->notificarSolicitante(
             $ticket,
             'resuelto',
             'Tu ticket fue marcado como resuelto.'
         );
 
-        return (new TicketResource($ticket->load($this->relacionesDetalle())))
-            ->response();
+        return Respuesta::exito(new TicketResource($ticket->load($this->relacionesDetalle())));
     }
 
     public function cerrar(Request $request, Ticket $ticket): JsonResponse
     {
         if (! $this->esTecnicoAsignado($request->user(), $ticket)) {
-            return response()->json([
-                'message' => 'No tienes permiso sobre este ticket.',
-            ], 403);
+            return Respuesta::fallo('No tienes permiso sobre este ticket.', 403);
         }
 
         if ($ticket->estado !== 'resuelto') {
-            return response()->json([
-                'message' => 'Solo se puede cerrar un ticket resuelto.',
-            ], 422);
+            return Respuesta::fallo('Solo se puede cerrar un ticket resuelto.', 422);
         }
 
         $ticket->update(['estado' => 'cerrado']);
 
-        $this->registrarBitacora(
-            $request,
-            $request->user(),
-            'cerrar',
-            'exito',
-            "Ticket #{$ticket->id} cerrado."
-        );
-
-        return (new TicketResource($ticket->load($this->relacionesDetalle())))
-            ->response();
+        return Respuesta::exito(new TicketResource($ticket->load($this->relacionesDetalle())));
     }
 
     private function relacionesDetalle(bool $incluirMensajes = true): array
@@ -243,7 +169,7 @@ class TicketController extends Controller
         $relaciones = [
             'categoria',
             'solicitante',
-            'asignacionActiva.usuario',
+            'tecnico',
         ];
 
         if ($incluirMensajes) {

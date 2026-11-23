@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, Clock3, Info, Timer } from 'lucide-react'
 import { obtenerFrt, obtenerMttr } from '@/api/indicadores'
 import type { Indicador } from '@/types/reporte'
-import { useUsuarioActual } from '@/stores/authStore'
+import { useUsuarioActual } from '@/stores/sesionStore'
 import { mensajeDeError } from '@/utils/errores'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Chip } from '@/components/shared/Chip'
@@ -19,7 +19,7 @@ import { Separator } from '@/components/ui/separator'
 
 export function IndicadoresPage() {
   const usuario = useUsuarioActual()
-  const esDirector = usuario.rol === 'Director'
+  const esDirector = usuario.rol.nombre === 'Director'
   const [frt, setFrt] = useState<Indicador | null>(null)
   const [mttr, setMttr] = useState<Indicador | null>(null)
   const [cargando, setCargando] = useState(esDirector)

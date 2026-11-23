@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, Info } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { listarCategorias } from '@/api/categorias'
-import { crearTicket } from '@/api/tickets'
 import type { Categoria } from '@/types/catalogo'
-import { useUsuarioActual } from '@/stores/authStore'
+import { useUsuarioActual } from '@/stores/sesionStore'
 import { mensajeDeError } from '@/utils/errores'
+import { NuevoTicketForm } from '@/components/forms/NuevoTicketForm'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,46 +15,27 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 
 export function NuevoTicketPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const usuario = useUsuarioActual()
-  const conversacionId = Number(params.get('conversacion') ?? 0)
+  const conversacion_id = Number(params.get('conversacion_id') ?? 0)
   const token = params.get('token')?.trim() ?? ''
-  const [asunto, setAsunto] = useState('')
-  const [descripcion, setDescripcion] = useState('')
   const [categorias, setCategorias] = useState<Categoria[]>([])
-  const [categoria, setCategoria] = useState('')
   const [errorCategorias, setErrorCategorias] = useState('')
-  const [error, setError] = useState('')
-  const [enviando, setEnviando] = useState(false)
 
   const puedeCrear =
-    usuario.rol === 'Docente' || usuario.rol === 'Estudiante'
+    usuario.rol.nombre === 'Docente' || usuario.rol.nombre === 'Estudiante'
 
   useEffect(() => {
     let activo = true
 
     listarCategorias()
       .then((datos) => {
-        if (!activo) {
-          return
+        if (activo) {
+          setCategorias(datos.filter((item) => item.activo))
         }
-
-        const activas = datos.filter((item) => item.activo)
-        setCategorias(activas)
-        setCategoria(String(activas[0]?.id ?? ''))
       })
       .catch((fallo) => {
         if (activo) {
@@ -70,34 +50,7 @@ export function NuevoTicketPage() {
     }
   }, [])
 
-  const enviar = async (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault()
-    setError('')
-
-    if (!categoria) {
-      setError('Selecciona una categoría.')
-      return
-    }
-
-    setEnviando(true)
-
-    try {
-      const ticket = await crearTicket({
-        conversacion_id: conversacionId,
-        token,
-        categoria_id: Number(categoria),
-        asunto,
-        descripcion,
-      })
-      navigate(`/tickets/${ticket.id}`)
-    } catch (fallo) {
-      setError(mensajeDeError(fallo, 'No se pudo crear el ticket.'))
-    } finally {
-      setEnviando(false)
-    }
-  }
-
-  if (!conversacionId || !token) {
+  if (!conversacion_id || !token) {
     return (
       <div className="mx-auto w-full max-w-3xl">
         <Card>
@@ -148,95 +101,18 @@ export function NuevoTicketPage() {
         <CardHeader>
           <CardTitle>Crear ticket</CardTitle>
           <CardDescription>
-            Conversación #{conversacionId} · abierta desde el widget de Moodle.
+            Conversación #{conversacion_id} · abierta desde el widget de Moodle.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={enviar} className="space-y-4">
-            <Alert>
-              <Info className="size-4" />
-              <AlertDescription>
-                La conversación queda vinculada a un único ticket.
-              </AlertDescription>
-            </Alert>
-
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="size-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="ticket-conversacion">Conversación</Label>
-              <Input
-                id="ticket-conversacion"
-                value={`Conversación #${conversacionId}`}
-                readOnly
-                disabled
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ticket-categoria">Categoría</Label>
-              {errorCategorias && (
-                <Alert variant="destructive">
-                  <AlertCircle className="size-4" />
-                  <AlertDescription>{errorCategorias}</AlertDescription>
-                </Alert>
-              )}
-              <Select value={categoria} onValueChange={setCategoria}>
-                <SelectTrigger id="ticket-categoria" className="w-full">
-                  <SelectValue placeholder="Selecciona una categoría" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categorias.map((item) => (
-                    <SelectItem key={item.id} value={String(item.id)}>
-                      {item.nombre}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ticket-asunto">Asunto</Label>
-              <Input
-                id="ticket-asunto"
-                minLength={5}
-                maxLength={150}
-                value={asunto}
-                required
-                onChange={(evento) => setAsunto(evento.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ticket-descripcion">Descripción</Label>
-              <Textarea
-                id="ticket-descripcion"
-                minLength={10}
-                maxLength={2000}
-                rows={5}
-                value={descripcion}
-                required
-                onChange={(evento) => setDescripcion(evento.target.value)}
-              />
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate(-1)}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={enviando}>
-                {enviando ? 'Creando…' : 'Crear ticket'}
-              </Button>
-            </div>
-          </form>
+          <NuevoTicketForm
+            conversacion_id={conversacion_id}
+            token={token}
+            categorias={categorias}
+            errorCategorias={errorCategorias}
+            onCreado={(ticket_id) => navigate(`/tickets/${ticket_id}`)}
+            onCancelar={() => navigate(-1)}
+          />
         </CardContent>
       </Card>
     </div>

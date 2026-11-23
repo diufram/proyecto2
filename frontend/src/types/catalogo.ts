@@ -1,15 +1,15 @@
 export interface Faq {
-  id: number
+  faq_id: number
   pregunta: string
   respuesta: string
   activo: boolean
-  fecha_creacion: string
+  fecha_creacion: string | null
 }
 
 export interface Categoria {
-  id: number
+  categoria_id: number
   nombre: string
   descripcion: string
   activo: boolean
-  fecha_creacion: string
+  fecha_creacion: string | null
 }

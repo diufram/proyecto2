@@ -15,8 +15,10 @@ class Adjunto extends Model
 
     protected $table = 'adjunto';
 
+    protected $primaryKey = 'adjunto_id';
+
     public function mensaje(): BelongsTo
     {
-        return $this->belongsTo(Mensaje::class);
+        return $this->belongsTo(Mensaje::class, 'mensaje_id');
     }
 }

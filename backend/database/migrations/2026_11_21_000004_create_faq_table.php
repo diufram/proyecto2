@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('faq', function (Blueprint $table) {
-            $table->id();
+            $table->id('faq_id');
             $table->text('pregunta');
             $table->text('respuesta');
             $table->boolean('activo')->default(true);

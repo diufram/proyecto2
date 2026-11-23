@@ -34,7 +34,7 @@ export function TablaFaq({ faqs, onEditar, onAlternarEstado }: TablaFaqProps) {
       </TableHeader>
       <TableBody>
         {faqs.map((faq) => (
-          <TableRow key={faq.id}>
+          <TableRow key={faq.faq_id}>
             <TableCell className="max-w-72">
               <div className="flex items-center gap-3">
                 <IconoRecurso icono={CircleHelp} />

@@ -14,15 +14,15 @@ export type EmisorMensaje =
   | 'tecnico'
 
 export interface MensajeTicket {
-  id: number
+  mensaje_id: number
   emisor: EmisorMensaje
   contenido: string
-  fecha_creacion: string
-  adjunto?: string
+  fecha_creacion: string | null
+  adjunto?: { nombre: string; url: string }
 }
 
 export interface PersonaTicket {
-  id: number
+  ci: number
   nombre: string
   apellido: string
 }
@@ -32,15 +32,16 @@ export interface SolicitanteTicket extends PersonaTicket {
 }
 
 export interface Ticket {
-  id: number
-  asunto: string
+  ticket_id: number
+  titulo: string
   descripcion: string
   estado: EstadoTicket
   categoria: string
   conversacion_id: number
   solicitante: SolicitanteTicket
   tecnico: PersonaTicket | null
-  fecha_creacion: string
+  fecha_asignacion: string | null
+  fecha_creacion: string | null
   fecha_resuelto: string | null
   mensajes: MensajeTicket[]
 }

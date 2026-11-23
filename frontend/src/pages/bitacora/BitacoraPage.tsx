@@ -1,22 +1,16 @@
-import type { LucideIcon } from 'lucide-react'
-import {
-  Eye,
-  LogIn,
-  LogOut,
-  ScrollText,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react'
-import { BITACORA } from '@/mocks/bitacora'
-import { useUsuarioActual } from '@/stores/authStore'
-import type { AccionBitacora } from '@/types/bitacora'
+import { useEffect, useState } from 'react'
+import { LogIn, ScrollText, ShieldAlert } from 'lucide-react'
+import { listarBitacora } from '@/api/bitacora'
+import { useUsuarioActual } from '@/stores/sesionStore'
+import type { RegistroBitacora } from '@/types/bitacora'
+import { mensajeDeError } from '@/utils/errores'
 import { formatearFechaHora } from '@/utils/fechas'
-import { Chip } from '@/components/shared/Chip'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { IconoRecurso } from '@/components/shared/IconoRecurso'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { StatCard } from '@/components/shared/StatCard'
 import { TablaCard } from '@/components/shared/TablaCard'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Table,
   TableBody,
@@ -26,32 +20,47 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-const ACCIONES: Record<
-  AccionBitacora,
-  { etiqueta: string; icono: LucideIcon }
-> = {
-  login: { etiqueta: 'Inicio de sesión', icono: LogIn },
-  logout: { etiqueta: 'Cierre de sesión', icono: LogOut },
-  acceso: { etiqueta: 'Acceso', icono: Eye },
-  accion: { etiqueta: 'Acción', icono: ShieldCheck },
-}
-
 export function BitacoraPage() {
   const usuario = useUsuarioActual()
-  const esDirector = usuario.rol === 'Director'
-  const loginsExitosos = BITACORA.filter(
-    (registro) =>
-      registro.accion === 'login' && registro.resultado === 'exito',
-  ).length
-  const fallos = BITACORA.filter(
-    (registro) => registro.resultado === 'fallo',
-  ).length
+  const esDirector = usuario.rol.nombre === 'Director'
+  const [registros, setRegistros] = useState<RegistroBitacora[]>([])
+  const [cargando, setCargando] = useState(esDirector)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!esDirector) {
+      return
+    }
+
+    let activo = true
+
+    listarBitacora()
+      .then((datos) => {
+        if (activo) {
+          setRegistros(datos)
+        }
+      })
+      .catch((fallo) => {
+        if (activo) {
+          setError(mensajeDeError(fallo, 'No se pudo cargar la bitácora.'))
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargando(false)
+        }
+      })
+
+    return () => {
+      activo = false
+    }
+  }, [esDirector])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         titulo="Bitácora"
-        descripcion="Registro de accesos y acciones sensibles. Solo el Director tiene acceso."
+        descripcion="Registro de ingresos al sistema. Solo el Director tiene acceso."
       />
 
       {!esDirector ? (
@@ -61,84 +70,78 @@ export function BitacoraPage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <StatCard
-              titulo="Eventos"
-              valor={String(BITACORA.length)}
+              titulo="Ingresos"
+              valor={String(registros.length)}
               detalle="Registrados"
               icono={ScrollText}
             />
             <StatCard
-              titulo="Inicios de sesión"
-              valor={String(loginsExitosos)}
-              detalle="Exitosos"
+              titulo="Último ingreso"
+              valor={
+                registros[0]
+                  ? formatearFechaHora(registros[0].fecha_creacion)
+                  : '—'
+              }
+              detalle={registros[0]?.usuario ?? 'Sin registros'}
               icono={LogIn}
-            />
-            <StatCard
-              titulo="Intentos fallidos"
-              valor={String(fallos)}
-              detalle="Credenciales inválidas"
-              icono={ShieldAlert}
             />
           </div>
 
-          <TablaCard
-            titulo="Registro de actividad"
-            descripcion={`${BITACORA.length} eventos`}
-          >
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Evento</TableHead>
-                  <TableHead>Resultado</TableHead>
-                  <TableHead>IP</TableHead>
-                  <TableHead>Recurso</TableHead>
-                  <TableHead>Fecha</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {BITACORA.map((registro) => {
-                  const accion = ACCIONES[registro.accion]
+          {error && (
+            <Alert variant="destructive">
+              <ShieldAlert className="size-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-                  return (
-                    <TableRow key={registro.id}>
-                      <TableCell className="max-w-md">
+          <TablaCard
+            titulo="Registro de ingresos"
+            descripcion={`${registros.length} eventos`}
+          >
+            {cargando ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Cargando bitácora…
+              </p>
+            ) : registros.length === 0 ? (
+              <EmptyState
+                titulo="Sin eventos"
+                descripcion="Todavía no se registraron ingresos al sistema."
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead>Acción</TableHead>
+                    <TableHead>IP</TableHead>
+                    <TableHead>Fecha</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {registros.map((registro) => (
+                    <TableRow key={registro.bitacora_id}>
+                      <TableCell>
                         <div className="flex items-center gap-3">
-                          <IconoRecurso icono={accion.icono} />
-                          <div className="flex min-w-0 flex-col">
-                            <span className="font-medium">
-                              {accion.etiqueta}
-                            </span>
-                            <span className="line-clamp-1 text-xs text-muted-foreground">
-                              {registro.usuario ?? registro.correo ?? '—'} ·{' '}
-                              {registro.detalle}
-                            </span>
-                          </div>
+                          <IconoRecurso icono={LogIn} />
+                          <span className="font-medium">
+                            {registro.usuario ?? '—'}
+                          </span>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <Chip
-                          color={
-                            registro.resultado === 'exito' ? 'emerald' : 'red'
-                          }
-                        >
-                          {registro.resultado === 'exito' ? 'Éxito' : 'Fallo'}
-                        </Chip>
-                      </TableCell>
+                      <TableCell>Inicio de sesión</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {registro.ip}
-                      </TableCell>
-                      <TableCell className="max-w-48 truncate font-mono text-xs text-muted-foreground">
-                        {registro.recurso}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {formatearFechaHora(registro.fecha_creacion)}
                       </TableCell>
                     </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </TablaCard>
         </>
       )}

@@ -3,14 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Adjunto;
-use App\Models\Asignacion;
 use App\Models\Categoria;
 use App\Models\Conversacion;
 use App\Models\Faq;
-use App\Models\Mensaje;
 use App\Models\Rol;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Models\Usuario;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,13 +17,13 @@ class Cu06ConversacionesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $director;
+    private Usuario $director;
 
-    private User $tecnico;
+    private Usuario $tecnico;
 
-    private User $tecnicoDos;
+    private Usuario $tecnicoDos;
 
-    private User $docente;
+    private Usuario $docente;
 
     private Categoria $categoria;
 
@@ -48,10 +46,11 @@ class Cu06ConversacionesTest extends TestCase
         ]);
     }
 
-    private function crearUsuario(string $rol, ?string $correo = null): User
+    private function crearUsuario(string $rol, ?string $correo = null): Usuario
     {
-        return User::create([
-            'rol_id' => Rol::where('nombre', $rol)->value('id'),
+        return Usuario::create([
+            'ci' => fake()->unique()->numberBetween(100000000, 999999999),
+            'rol_id' => Rol::where('nombre', $rol)->value('rol_id'),
             'nombre' => $rol,
             'apellido' => 'Prueba',
             'correo' => $correo ?? mb_strtolower($rol).'@tecnoweb.org.bo',
@@ -60,7 +59,7 @@ class Cu06ConversacionesTest extends TestCase
         ]);
     }
 
-    private function como(User $usuario): static
+    private function como(Usuario $usuario): static
     {
         $this->flushSession();
         $this->app['auth']->forgetGuards();
@@ -76,8 +75,8 @@ class Cu06ConversacionesTest extends TestCase
         $numero++;
 
         return Conversacion::create([
-            'token' => "token-{$numero}",
-            'faq_id' => $faq?->id,
+            'token_hash' => hash('sha256', "token-{$numero}"),
+            'faq_id' => $faq?->getKey(),
             'estado' => $estado,
         ]);
     }
@@ -87,23 +86,24 @@ class Cu06ConversacionesTest extends TestCase
         string $estado = 'nuevo',
     ): Ticket {
         return Ticket::create([
-            'conversacion_id' => $conversacion->id,
-            'solicitante_id' => $this->docente->id,
-            'categoria_id' => $this->categoria->id,
-            'asunto' => 'No puedo entrar a Moodle',
+            'conversacion_id' => $conversacion->getKey(),
+            'solicitante_ci' => $this->docente->getKey(),
+            'categoria_id' => $this->categoria->getKey(),
+            'titulo' => 'No puedo entrar a Moodle',
             'descripcion' => 'Desde ayer el sistema me rechaza la contraseña.',
             'estado' => $estado,
         ]);
     }
 
-    private function asignar(Ticket $ticket, User $tecnico): Asignacion
+    private function asignar(Ticket $ticket, Usuario $tecnico): Ticket
     {
-        $ticket->update(['estado' => 'asignado']);
-
-        return $ticket->asignaciones()->create([
-            'usuario_id' => $tecnico->id,
-            'estado' => 'activa',
+        $ticket->update([
+            'tecnico_ci' => $tecnico->getKey(),
+            'fecha_asignacion' => now(),
+            'estado' => 'asignado',
         ]);
+
+        return $ticket->refresh();
     }
 
     public function test_director_lista_todas_las_conversaciones(): void
@@ -126,25 +126,28 @@ class Cu06ConversacionesTest extends TestCase
         $respuesta = $this->como($this->director)
             ->getJson('/api/conversaciones')
             ->assertOk()
-            ->assertJsonCount(3)
+            ->assertJsonCount(3, 'data')
             ->assertJsonStructure([
-                '*' => [
-                    'id',
-                    'estado',
-                    'faq_id',
-                    'faq',
-                    'ticket_id',
-                    'fecha_creacion',
-                    'primer_mensaje',
+                'status',
+                'data' => [
+                    '*' => [
+                        'conversacion_id',
+                        'estado',
+                        'faq_id',
+                        'faq',
+                        'ticket_id',
+                        'fecha_creacion',
+                        'primer_mensaje',
+                    ],
                 ],
             ]);
 
         $respuesta->assertJsonFragment([
-            'id' => $primera->id,
-            'ticket_id' => $ticket->id,
+            'conversacion_id' => $primera->getKey(),
+            'ticket_id' => $ticket->getKey(),
             'primer_mensaje' => 'No puedo entrar a Moodle.',
         ]);
-        $respuesta->assertJsonPath('0.id', $tercera->id);
+        $respuesta->assertJsonPath('data.0.conversacion_id', $tercera->getKey());
     }
 
     public function test_tecnico_lista_solo_conversaciones_de_sus_tickets(): void
@@ -162,33 +165,8 @@ class Cu06ConversacionesTest extends TestCase
         $this->como($this->tecnico)
             ->getJson('/api/conversaciones')
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.id', $conversacionUno->id);
-    }
-
-    public function test_tecnico_deja_de_ver_una_conversacion_reasignada(): void
-    {
-        $conversacion = $this->crearConversacion('escalada');
-        $ticket = $this->crearTicket($conversacion);
-        $this->asignar($ticket, $this->tecnico);
-
-        $ticket->asignaciones()
-            ->where('estado', 'activa')
-            ->update(['estado' => 'reasignada']);
-        $ticket->asignaciones()->create([
-            'usuario_id' => $this->tecnicoDos->id,
-            'estado' => 'activa',
-        ]);
-
-        $this->como($this->tecnico)
-            ->getJson('/api/conversaciones')
-            ->assertOk()
-            ->assertJsonCount(0);
-
-        $this->como($this->tecnicoDos)
-            ->getJson('/api/conversaciones')
-            ->assertOk()
-            ->assertJsonCount(1);
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.conversacion_id', $conversacionUno->getKey());
     }
 
     public function test_solicitante_no_puede_listar_conversaciones(): void
@@ -216,21 +194,21 @@ class Cu06ConversacionesTest extends TestCase
             'contenido' => 'Ingresa con tu correo institucional.',
         ]);
         Adjunto::create([
-            'mensaje_id' => $mensaje->id,
+            'mensaje_id' => $mensaje->getKey(),
             'nombre_original' => 'captura.png',
             'ruta' => 'adjuntos/captura.png',
         ]);
 
         $this->como($this->director)
-            ->getJson("/api/conversaciones/{$conversacion->id}")
+            ->getJson("/api/conversaciones/{$conversacion->getKey()}")
             ->assertOk()
-            ->assertJsonPath('id', $conversacion->id)
-            ->assertJsonPath('estado', 'escalada')
-            ->assertJsonPath('faq.pregunta', '¿Cómo accedo a Moodle?')
-            ->assertJsonPath('ticket_id', $ticket->id)
-            ->assertJsonCount(2, 'mensajes')
-            ->assertJsonPath('mensajes.0.contenido', 'No puedo entrar a Moodle.')
-            ->assertJsonPath('mensajes.0.adjunto.nombre_original', 'captura.png');
+            ->assertJsonPath('data.conversacion_id', $conversacion->getKey())
+            ->assertJsonPath('data.estado', 'escalada')
+            ->assertJsonPath('data.faq.pregunta', '¿Cómo accedo a Moodle?')
+            ->assertJsonPath('data.ticket_id', $ticket->getKey())
+            ->assertJsonCount(2, 'data.mensajes')
+            ->assertJsonPath('data.mensajes.0.contenido', 'No puedo entrar a Moodle.')
+            ->assertJsonPath('data.mensajes.0.adjunto.nombre_original', 'captura.png');
     }
 
     public function test_conversacion_sin_faq_y_sin_ticket(): void
@@ -238,10 +216,10 @@ class Cu06ConversacionesTest extends TestCase
         $conversacion = $this->crearConversacion('resuelta');
 
         $this->como($this->director)
-            ->getJson("/api/conversaciones/{$conversacion->id}")
+            ->getJson("/api/conversaciones/{$conversacion->getKey()}")
             ->assertOk()
-            ->assertJsonPath('faq', null)
-            ->assertJsonPath('ticket_id', null);
+            ->assertJsonPath('data.faq', null)
+            ->assertJsonPath('data.ticket_id', null);
     }
 
     public function test_tecnico_asignado_ve_el_detalle(): void
@@ -255,9 +233,9 @@ class Cu06ConversacionesTest extends TestCase
         ]);
 
         $this->como($this->tecnico)
-            ->getJson("/api/conversaciones/{$conversacion->id}")
+            ->getJson("/api/conversaciones/{$conversacion->getKey()}")
             ->assertOk()
-            ->assertJsonPath('id', $conversacion->id);
+            ->assertJsonPath('data.conversacion_id', $conversacion->getKey());
     }
 
     public function test_tecnico_no_asignado_no_ve_el_detalle(): void
@@ -267,7 +245,7 @@ class Cu06ConversacionesTest extends TestCase
         $this->asignar($ticket, $this->tecnico);
 
         $this->como($this->tecnicoDos)
-            ->getJson("/api/conversaciones/{$conversacion->id}")
+            ->getJson("/api/conversaciones/{$conversacion->getKey()}")
             ->assertForbidden();
     }
 
@@ -283,7 +261,7 @@ class Cu06ConversacionesTest extends TestCase
         $conversacion = $this->crearConversacion('escalada');
 
         $this->como($this->docente)
-            ->getJson("/api/conversaciones/{$conversacion->id}")
+            ->getJson("/api/conversaciones/{$conversacion->getKey()}")
             ->assertForbidden();
     }
 }
