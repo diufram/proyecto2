@@ -3,8 +3,17 @@
 
     RewriteEngine On
 
+    RewriteCond %{HTTP_HOST} ^tecnoweb\.org\.bo$ [NC]
+    RewriteRule ^ https://www.tecnoweb.org.bo%{REQUEST_URI} [R=301,L]
+
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
     RewriteRule ^(backend/public|frontend/dist)/ - [L]
     RewriteRule ^(api|sanctum|up)(/|$) backend/public/index.php [L]
     RewriteRule ^storage/(.+)$ backend/public/storage/$1 [L]
-    RewriteRule ^(.*)$ frontend/dist/$1 [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ frontend/dist/index.html [L]
 </IfModule>
