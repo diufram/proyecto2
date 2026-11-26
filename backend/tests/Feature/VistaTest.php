@@ -58,6 +58,7 @@ class VistaTest extends TestCase
         $this->seed(RolSeeder::class);
 
         $usuario = Usuario::create([
+            'ci' => 456,
             'rol_id' => Rol::where('nombre', 'Estudiante')->value('rol_id'),
             'nombre' => 'Estudiante',
             'apellido' => 'Prueba',
