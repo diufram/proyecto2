@@ -70,7 +70,7 @@ function App() {
       <ThemeApplier />
       <SincronizarConfiguracion />
       <Toaster position="top-right" />
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route
             element={

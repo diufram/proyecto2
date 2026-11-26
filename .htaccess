@@ -1,0 +1,10 @@
+<IfModule mod_rewrite.c>
+    Options -MultiViews -Indexes
+
+    RewriteEngine On
+
+    RewriteRule ^(backend/public|frontend/dist)/ - [L]
+    RewriteRule ^(api|sanctum|up)(/|$) backend/public/index.php [L]
+    RewriteRule ^storage/(.+)$ backend/public/storage/$1 [L]
+    RewriteRule ^(.*)$ frontend/dist/$1 [L]
+</IfModule>

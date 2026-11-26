@@ -32,6 +32,8 @@ api.interceptors.response.use(
 )
 
 export const csrfCookie = () =>
-  axios.get('/sanctum/csrf-cookie', { withCredentials: true })
+  axios.get(`${import.meta.env.BASE_URL}sanctum/csrf-cookie`, {
+    withCredentials: true,
+  })
 
 export default api

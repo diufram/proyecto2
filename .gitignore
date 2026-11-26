@@ -1,7 +1,21 @@
 docs
-# Documentos de trabajo
+
 *.docx
 *.pdf
 ~$*.docx
 *.eapx
 *.ldb
+*.backup-*
+
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+.zed/
+.cursor/
+.codex/
+.claude/
+
+AGENTS.md
+CLAUDE.md
