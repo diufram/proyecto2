@@ -16,6 +16,7 @@ Thumbs.db
 .cursor/
 .codex/
 .claude/
+vscode
 
 AGENTS.md
 CLAUDE.md
