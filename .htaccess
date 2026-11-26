@@ -13,7 +13,8 @@
     RewriteRule ^(api|sanctum|up)(/|$) backend/public/index.php [L]
     RewriteRule ^storage/(.+)$ backend/public/storage/$1 [L]
 
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} \.(js|css|svg|png|jpe?g|webp|gif|ico|woff2?|ttf|eot|map|json|webmanifest|txt)$ [NC]
+    RewriteRule ^(.*)$ frontend/dist/$1 [L]
+
     RewriteRule ^ frontend/dist/index.html [L]
 </IfModule>
